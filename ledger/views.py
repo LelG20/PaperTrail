@@ -33,7 +33,8 @@ def role(*groups):
 
 def staff_ctx(request, active):
     return {"active": active, "who": request.user.first_name or request.user.username,
-            "is_checker": s.in_group(request.user, "checker")}
+            "is_checker": s.in_group(request.user, "checker"),
+            "is_accountant": s.in_group(request.user, "accountant")}
 
 
 def login_view(request):

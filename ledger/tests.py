@@ -175,3 +175,12 @@ class Matching(Base):
         s.import_statement(self.acc, self.src, "a.csv", self.csv(("OVER000001", 5000)))
         self.assertEqual(s.propose_matches(self.acc), 0)
         self.assertTrue(ExceptionCase.objects.filter(kind="overpayment").exists())
+
+
+class RoleAccess(Base):
+    def test_checker_gets_friendly_403_on_import_and_nav_hides_it(self):
+        self.client.force_login(self.chk)
+        r = self.client.get("/desk/import/")
+        self.assertContains(r, "Not available for your role", status_code=403)
+        self.assertNotContains(self.client.get("/desk/matches/"), "Import evidence")
+        self.assertTrue(AuditEvent.objects.filter(outcome="denied", action="access").exists())

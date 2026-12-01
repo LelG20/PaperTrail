@@ -87,7 +87,7 @@ details summary{cursor:pointer;color:var(--cy);font-size:13px;margin-top:10px}
   <div class="brand"><div class="logo"></div>PaperTrail</div>
   <nav class="nav">
    <a href="{% url 'desk' %}" class="{% if active == 'desk' %}on{% endif %}">◈ Overview</a>
-   <a href="{% url 'import' %}" class="{% if active == 'import' %}on{% endif %}">⇪ Import evidence</a>
+   {% if is_accountant %}<a href="{% url 'import' %}" class="{% if active == 'import' %}on{% endif %}">⇪ Import evidence</a>{% endif %}
    <a href="{% url 'matches' %}" class="{% if active == 'matches' %}on{% endif %}">⇄ Matching &amp; posting</a>
    <a href="{% url 'exceptions' %}" class="{% if active == 'exceptions' %}on{% endif %}">⚑ Exceptions</a>
    <a href="{% url 'reports' %}" class="{% if active == 'reports' %}on{% endif %}">▤ Balances</a>
