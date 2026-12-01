@@ -12,6 +12,7 @@ urlpatterns = [
     path("pay/", v.pay, name="pay"),
     path("pay/declare/", v.declare, name="declare"),
     path("desk/", v.desk, name="desk"),
+    path("desk/transactions/", v.transactions, name="transactions"),
     path("desk/import/", v.import_view, name="import"),
     path("desk/matches/", v.matches, name="matches"),
     path("desk/matches/run/", v.run_matching, name="run_matching"),

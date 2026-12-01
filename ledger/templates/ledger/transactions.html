@@ -1,0 +1,12 @@
+{% extends "ledger/base.html" %}{% load humanize %}
+{% block actions %}{% if is_accountant %}<a class="btn" href="{% url 'import' %}"><svg class="i"><use href="#i-up"/></svg>Import evidence</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="tabs">
+ <a href="?status=all" class="{% if sel == 'all' %}on{% endif %}">All <b>{{ all_count }}</b></a>
+ {% for k, v in statuses.items %}<a href="?status={{ k }}" class="{% if sel == k %}on{% endif %}">{{ v.0 }} <b>{% for kk, c in counts.items %}{% if kk == k %}{{ c }}{% endif %}{% endfor %}</b></a>{% endfor %}
+</div>
+<div class="card">
+ <div class="ch"><h2>{{ rows|length }} transaction{{ rows|length|pluralize }}</h2><small>Total in view <b class="num" style="color:var(--ink)">KES {{ total|intcomma }}</b></small></div>
+ {% include "ledger/_txn_table.html" %}
+</div>
+{% endblock %}

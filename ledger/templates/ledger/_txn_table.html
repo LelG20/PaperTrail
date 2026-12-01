@@ -1,0 +1,16 @@
+{% load humanize %}
+<div class="tw"><table>
+ <thead><tr><th>Date</th><th>Student</th><th>Charge</th>{% if not compact %}<th>Payer</th><th>Channel</th>{% endif %}<th>Reference</th><th class="r">Amount (KES)</th><th>Status</th></tr></thead>
+ <tbody>
+ {% for r in rows %}<tr>
+  <td class="mu" style="white-space:nowrap">{{ r.when|date:"d M, H:i" }}</td>
+  <td><div class="who {% if r.who.ini == '?' %}un{% endif %}"><span class="av sm" style="--h:{{ r.who.hue }}">{{ r.who.ini }}</span><div><b>{{ r.who.name }}</b><small>{{ r.who.no }}</small></div></div></td>
+  <td>{{ r.charge }}</td>
+  {% if not compact %}<td>{{ r.payer }}</td>
+  <td><span class="ch-ico">{% if r.channel == 'mpesa' %}M-Pesa{% else %}Bank{% endif %}</span></td>{% endif %}
+  <td class="mono">{{ r.ref }}</td>
+  <td class="r amt num">{{ r.amount|intcomma }}</td>
+  <td><span class="st tone-{{ r.tone }}">{{ r.label }}</span>{% if r.note %}<span class="note">{{ r.note }}</span>{% endif %}</td>
+ </tr>{% empty %}<tr><td colspan="{% if compact %}6{% else %}8{% endif %}" class="empty">No transactions in this view.</td></tr>{% endfor %}
+ </tbody>
+</table></div>

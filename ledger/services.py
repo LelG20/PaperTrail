@@ -62,9 +62,9 @@ def payment_options(student, term):
         need = max(0, tuition.amount * term.registration_threshold_pct // 100 - paid)
         if need > 0:
             opts.append(Option("registration_deposit", tuition,
-                               f"Registration deposit ({term.registration_threshold_pct}% of full fee)", need))
+                               f"Registration deposit ({term.registration_threshold_pct}%)", need))
         if bal > 0:
-            opts.append(Option("clear_fees", tuition, "Clear fees (full outstanding balance)", bal))
+            opts.append(Option("clear_fees", tuition, "Clear fees (full balance)", bal))
     for c in Charge.objects.filter(student=student).exclude(kind=Charge.TUITION, term=term):
         if charge_balance(c) > 0:
             opts.append(Option("charge", c, f"{c.label} ({c.term.name})", charge_balance(c)))
@@ -108,7 +108,7 @@ def declare(user, student, charge, purpose, channel, provider_ref, amount, refer
     except IntegrityError:
         reject("This transaction reference was already declared.")
     IntakeLog.objects.create(kind="declaration", actor=user, payload=payload, outcome="accepted")
-    audit(user, "declare", f"declaration:{d.pk}", new=payload)
+    audit(user, "declare", f"declaration:{d.pk}", new=f"KES {amount:,} via {channel} · {provider_ref}")
     return d
 
 
@@ -196,7 +196,7 @@ def propose_matches(user):
         VerifiedMatch.objects.create(declaration=d, evidence=ev, proposed_by=user)
         d.status, ev.state = PaymentDeclaration.MATCHED, PaymentEvidence.CLAIMED
         d.save(); ev.save()
-        audit(user, "propose_match", f"declaration:{d.pk}", new=f"evidence:{ev.pk}")
+        audit(user, "propose_match", f"declaration:{d.pk}", new=f"{d.provider_ref} · KES {d.amount:,}")
         proposed += 1
     for ev in PaymentEvidence.objects.filter(state=PaymentEvidence.IMPORTED):
         if not PaymentDeclaration.objects.filter(channel=ev.source.channel, provider_ref=ev.provider_ref).exists():
@@ -224,7 +224,7 @@ def approve_match(user, match):
         match.evidence.save()
         match.declaration.status = PaymentDeclaration.CLOSED
         match.declaration.save()
-    audit(user, "approve_match", f"match:{match.pk}", new=f"credit KES {alloc.amount}")
+    audit(user, "approve_match", f"match:{match.pk}", new=f"credit KES {alloc.amount:,}")
     return alloc
 
 

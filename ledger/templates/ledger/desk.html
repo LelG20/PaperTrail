@@ -1,40 +1,56 @@
 {% extends "ledger/base.html" %}{% load humanize %}
+{% block actions %}{% if is_accountant %}<a class="btn" href="{% url 'import' %}?sample=1"><svg class="i"><use href="#i-up"/></svg>Load sample statement</a>{% endif %}<a class="btn ghost" href="{% url 'matches' %}"><svg class="i"><use href="#i-rec"/></svg>Reconcile</a>{% endblock %}
 {% block content %}
-<h1>Reconciliation overview</h1>
-<p class="sub">Three numbers that must never be confused: what payers claim, what looks matched, and what is actually posted.</p>
-
 <div class="grid g4">
- <div class="card kpi"><div class="l">Declared</div><div class="v num am">{{ declared|intcomma }}</div><small>claimed, no evidence yet</small></div>
- <div class="card kpi"><div class="l">Candidate</div><div class="v num vi">{{ candidate|intcomma }}</div><small>{{ pending }} match{{ pending|pluralize:"es" }} awaiting a checker</small></div>
- <div class="card kpi"><div class="l">Posted</div><div class="v num li">{{ posted|intcomma }}</div><small>verified and approved</small></div>
- <div class="card kpi"><div class="l">Open exceptions</div><div class="v num {% if open_cases %}rd{% else %}li{% endif %}">{{ open_cases }}</div><small>need a human decision</small></div>
+ <div class="card kpi"><div class="ico tone-ok"><svg class="i"><use href="#i-shield"/></svg></div><div class="l">Posted collections</div><div class="v num"><small>KES</small>{{ posted|intcomma }}</div><div class="f">{{ p_posted }}% of billed · verified &amp; approved</div></div>
+ <div class="card kpi"><div class="ico tone-vi"><svg class="i"><use href="#i-rec"/></svg></div><div class="l">Awaiting approval</div><div class="v num"><small>KES</small>{{ candidate|intcomma }}</div><div class="f">{{ pending }} match{{ pending|pluralize:"es" }} with a checker</div></div>
+ <div class="card kpi"><div class="ico tone-warn"><svg class="i"><use href="#i-txn"/></svg></div><div class="l">Declared, no evidence</div><div class="v num"><small>KES</small>{{ declared|intcomma }}</div><div class="f">claimed by payers, not credited</div></div>
+ <div class="card kpi"><div class="ico tone-bad"><svg class="i"><use href="#i-flag"/></svg></div><div class="l">Open review items</div><div class="v num">{{ open_cases }}</div><div class="f">need a human decision</div></div>
 </div>
 
-<div class="grid g2" style="margin-top:16px">
+<div class="grid g32" style="margin-top:18px">
  <div class="card">
-  <h2>Posted by charge type</h2>
-  <div class="bars">{% for label, v, w in bars %}
-   <div class="row"><span>{{ label }}</span><div class="track"><div class="fill" style="width:{{ w }}%"></div></div><span class="num">{{ v|intcomma }}</span></div>
-  {% endfor %}</div>
-  <div class="flex" style="margin-top:20px">
-   <div class="ring" style="--p:{{ pct }};--c:var(--vi)"><span>{{ pct }}%</span></div>
-   <div><b>Collected of total billed</b><div class="mu">KES {{ posted|intcomma }} of {{ total_due|intcomma }}</div></div>
+  <div class="ch"><h2>Collections pipeline</h2><small>Total billed <b class="num" style="color:var(--ink)">KES {{ billed|intcomma }}</b></small></div>
+  <div class="flex" style="gap:30px;align-items:center">
+   <div class="donut" style="--p:{{ collected }}"><span>{{ collected }}%<small>collected</small></span></div>
+   <div class="sp" style="min-width:260px">
+    <div class="stack"><i style="width:{{ p_posted }}%;background:var(--ok)"></i><i style="width:{{ p_cand }}%;background:var(--vi)"></i><i style="width:{{ p_decl }}%;background:#e0a21b"></i></div>
+    <div class="legend" style="grid-template-columns:1fr 1fr">
+     <div style="--c:var(--ok)"><small>Posted</small><b class="num">{{ posted|intcomma }}</b></div>
+     <div style="--c:var(--vi)"><small>Awaiting approval</small><b class="num">{{ candidate|intcomma }}</b></div>
+     <div style="--c:#e0a21b"><small>Declared</small><b class="num">{{ declared|intcomma }}</b></div>
+     <div style="--c:#cbd3e3"><small>Outstanding</small><b class="num">{{ outstanding|intcomma }}</b></div>
+    </div>
+   </div>
   </div>
  </div>
- <div class="card feed">
-  <h2>Live activity</h2>
-  {% for e in feed %}<div><span class="dot {% if e.outcome == 'denied' %}denied{% endif %}"></span><span><b>{{ e.actor.username|default:"system" }}</b> {{ e.action }} <span class="mu">{{ e.new|default:e.reason }}</span></span></div>{% empty %}<div class="mu">Nothing yet.</div>{% endfor %}
-  <a class="cy" href="{% url 'audit' %}" style="display:block;margin-top:12px">Full audit trail →</a>
+ <div class="card">
+  <div class="ch"><h2>Reconciliation health</h2></div>
+  <div class="meter"><div class="m"><span>Declarations matched to evidence</span><b>{{ match_rate }}%</b></div><div class="track"><i style="width:{{ match_rate }}%;--c:var(--ok)"></i></div></div>
+  <div class="meter"><div class="m"><span>Evidence claimed by a declaration</span><b>{{ claim_rate }}%</b></div><div class="track"><i style="width:{{ claim_rate }}%;--c:var(--brand)"></i></div></div>
+  <div class="meter"><div class="m"><span>Credit posted without a checker</span><b>0</b></div><div class="track"><i style="width:100%;--c:var(--ok)"></i></div></div>
+  <p class="mu" style="margin:14px 0 0;font-size:12.5px">Matching is exact on channel, code and amount. Anything else is held for review, never guessed.</p>
  </div>
 </div>
 
-<div class="card" style="margin-top:16px">
- <h2>Try the flow</h2>
- <div class="flex">
-  <a class="btn" href="{% url 'import' %}?sample=1">1 · Load a sample statement</a>
-  <a class="btn vi" href="{% url 'matches' %}">2 · Match &amp; approve</a>
-  <a class="btn ghost" href="{% url 'exceptions' %}">3 · See what was held back</a>
+<div class="card" style="margin-top:18px">
+ <div class="ch"><h2>Recent transactions</h2><a class="btn ghost sm" style="padding:7px 12px" href="{% url 'transactions' %}">View all <svg class="i" style="width:15px;height:15px"><use href="#i-arrow"/></svg></a></div>
+ {% include "ledger/_txn_table.html" %}
+</div>
+
+<div class="grid g2" style="margin-top:18px;align-items:start">
+ <div class="card feed">
+  <div class="ch"><h2>Activity</h2><a class="mu" href="{% url 'audit' %}" style="font-weight:600;font-size:12.5px">Audit log →</a></div>
+  {% for e in feed %}<div class="it"><span class="dot {% if e.denied %}denied{% endif %}"></span><div><b>{{ e.who }}</b> {{ e.what }}{% if e.denied %} <span class="st tone-bad" style="padding:0 8px">denied</span>{% endif %}<div class="mu" style="font-size:12px">{{ e.detail|truncatechars:60 }}</div></div></div>{% empty %}<div class="empty">Nothing yet.</div>{% endfor %}
  </div>
- <p class="mu" style="margin-bottom:0">Matching is exact (channel + code + amount). Anything else is held for review, never guessed.</p>
+ <div class="card">
+  <div class="ch"><h2>How a payment becomes credit</h2></div>
+  <div class="steps">
+   <div class="stp"><i>1</i><span><b>Declared</b><small>The payer says who and what the payment is for. No balance changes.</small></span></div>
+   <div class="stp"><i>2</i><span><b>Matched to evidence</b><small>An accountant imports the statement. Channel, code and amount must match exactly.</small></span></div>
+   <div class="stp"><i>3</i><span><b>Approved and posted</b><small>A different person, the checker, approves. Only then is it credited.</small></span></div>
+   <div class="stp"><i>4</i><span><b>Corrections stay visible</b><small>A reversal is a new entry. Nothing is ever overwritten.</small></span></div>
+  </div>
+ </div>
 </div>
 {% endblock %}

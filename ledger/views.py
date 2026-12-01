@@ -11,8 +11,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import services as s
+from django.utils import timezone
+
 from .models import (AuditEvent, Charge, ChargeAllocation, EvidenceSource, ExceptionCase, IntakeLog,
-                     PayerAccess, PaymentDeclaration, Student, Term, VerifiedMatch)
+                     PayerAccess, PaymentDeclaration, PaymentEvidence, Student, Term, VerifiedMatch)
 from .seed import SAMPLE_CSV
 
 DEMO_USERS = {"accountant": "wanjiru", "checker": "otieno", "payer": "mama_amani", "payer2": "baba_amani"}
@@ -79,7 +81,9 @@ def pay(request):
                           "by": a.match.declaration.payer.first_name} for a in allocs],
             })
         pending = PaymentDeclaration.objects.filter(student=st, status__in=["submitted", "matched"])
-        kids.append({"st": st, "charges": charges, "pending": pending,
+        kids.append({"st": st, "who": person(st), "charges": charges, "pending": pending,
+                     "billed": sum(c["c"].amount for c in charges), "paid": sum(c["paid"] for c in charges),
+                     "owed": sum(c["bal"] for c in charges),
                      "options": s.payment_options(st, term)})
     return render(request, "ledger/pay.html", {"kids": kids, "who": request.user.first_name})
 
@@ -106,27 +110,83 @@ def money(qs, field="amount"):
     return qs.aggregate(t=Sum(field))["t"] or 0
 
 
+STATUS = {"posted": ("Posted", "ok"), "awaiting": ("Awaiting approval", "vi"), "held": ("Held for review", "bad"),
+          "declared": ("Declared", "warn"), "reversed": ("Reversed", "mu"), "unclaimed": ("Unclaimed evidence", "bad")}
+
+
+def person(st):
+    if st is None:
+        return {"name": "Unassigned", "no": "no declaration", "ini": "?", "hue": 215}
+    return {"name": st.name, "no": st.student_no, "ini": "".join(w[0] for w in st.name.split()[:2]).upper(),
+            "hue": (st.pk * 47) % 360}
+
+
+def txn_rows():
+    """One row per declaration plus unclaimed evidence, newest first. Student is its own column."""
+    rows = []
+    for d in PaymentDeclaration.objects.select_related("student", "charge", "payer"):
+        key, note = "declared", ""
+        m = VerifiedMatch.objects.filter(declaration=d).first()
+        if m and m.state == "approved":
+            a = ChargeAllocation.objects.filter(match=m, kind="credit").first()
+            key = "reversed" if a and hasattr(a, "reversed_by") else "posted"
+        elif m:
+            key = "awaiting"
+        else:
+            case = ExceptionCase.objects.filter(declaration=d, status="open").first()
+            if case:
+                key, note = "held", case.detail
+        rows.append({"when": d.created_at, "who": person(d.student), "charge": d.charge.label,
+                     "payer": d.payer.first_name, "channel": d.channel, "ref": d.provider_ref,
+                     "amount": d.amount, "key": key, "label": STATUS[key][0], "tone": STATUS[key][1], "note": note})
+    for ev in PaymentEvidence.objects.filter(state="imported").select_related("source", "batch"):
+        if not PaymentDeclaration.objects.filter(channel=ev.source.channel, provider_ref=ev.provider_ref).exists():
+            rows.append({"when": ev.batch.uploaded_at, "who": person(None), "charge": "-", "payer": "-",
+                         "channel": ev.source.channel, "ref": ev.provider_ref, "amount": ev.amount,
+                         "key": "unclaimed", "label": "Unclaimed evidence", "tone": "bad", "note": ""})
+    return sorted(rows, key=lambda r: r["when"], reverse=True)
+
+
 @role("accountant", "checker", "admin")
 def desk(request):
     credits = money(ChargeAllocation.objects.filter(kind="credit"))
-    reversed_ = money(ChargeAllocation.objects.filter(kind="reversal"))
-    posted = credits - reversed_
+    posted = credits - money(ChargeAllocation.objects.filter(kind="reversal"))
     candidate = money(VerifiedMatch.objects.filter(state="proposed"), "declaration__amount")
     declared = money(PaymentDeclaration.objects.filter(status="submitted"))
-    total_due = money(Charge.objects.all())
-    by_kind = [(k, label, money(ChargeAllocation.objects.filter(kind="credit", charge__kind=k))
-                - money(ChargeAllocation.objects.filter(kind="reversal", charge__kind=k)))
-               for k, label in Charge.KINDS]
-    mx = max([v for _, _, v in by_kind] + [1])
+    billed = money(Charge.objects.all())
+    pct = lambda v: round(100 * v / billed, 1) if billed else 0
+    decl_total = PaymentDeclaration.objects.count()
+    decl_ok = PaymentDeclaration.objects.filter(status__in=["matched", "closed"]).count()
+    ev_total = PaymentEvidence.objects.count()
+    ev_claimed = PaymentEvidence.objects.exclude(state="imported").count()
     ctx = staff_ctx(request, "desk") | {
-        "posted": posted, "candidate": candidate, "declared": declared, "total_due": total_due,
-        "pct": round(100 * posted / total_due) if total_due else 0,
-        "bars": [(l, v, round(100 * v / mx)) for _, l, v in by_kind],
+        "title": "Dashboard", "posted": posted, "candidate": candidate, "declared": declared, "billed": billed,
+        "outstanding": max(billed - posted - candidate - declared, 0),
+        "p_posted": pct(posted), "p_cand": pct(candidate), "p_decl": pct(declared),
+        "p_out": round(max(100 - pct(posted) - pct(candidate) - pct(declared), 0), 1),
+        "collected": round(pct(posted)),
         "open_cases": ExceptionCase.objects.filter(status="open").count(),
         "pending": VerifiedMatch.objects.filter(state="proposed").count(),
-        "feed": AuditEvent.objects.select_related("actor").order_by("-id")[:8],
+        "match_rate": round(100 * decl_ok / decl_total) if decl_total else 0,
+        "claim_rate": round(100 * ev_claimed / ev_total) if ev_total else 0,
+        "rows": txn_rows()[:6],
+        "feed": [{"who": a.actor.username if a.actor else "system", "what": a.action.replace("_", " "),
+                  "detail": a.new or a.reason, "denied": a.outcome == "denied"}
+                 for a in AuditEvent.objects.select_related("actor").order_by("-id")[:6]],
     }
     return render(request, "ledger/desk.html", ctx)
+
+
+@role("accountant", "checker", "admin")
+def transactions(request):
+    rows = txn_rows()
+    counts = {k: sum(1 for r in rows if r["key"] == k) for k in STATUS}
+    sel = request.GET.get("status", "all")
+    if sel in STATUS:
+        rows = [r for r in rows if r["key"] == sel]
+    return render(request, "ledger/transactions.html", staff_ctx(request, "transactions") | {
+        "title": "Transactions", "rows": rows, "counts": counts, "sel": sel, "statuses": STATUS,
+        "all_count": sum(counts.values()), "total": sum(r["amount"] for r in rows)})
 
 
 @role("accountant")
@@ -144,7 +204,9 @@ def import_view(request):
             return redirect("matches")
         except s.Refused as e:
             messages.error(request, str(e))
-    return render(request, "ledger/import.html", staff_ctx(request, "import") | {"sources": sources, "text": text})
+    return render(request, "ledger/import.html", staff_ctx(request, "import") | {
+        "title": "Evidence intake", "blurb": "Import a statement CSV. The same file or transaction code can never be counted twice, and one bad row rejects the whole file.",
+        "sources": sources, "text": text})
 
 
 @role("accountant", "checker")
@@ -154,7 +216,7 @@ def matches(request):
     posted = ChargeAllocation.objects.filter(kind="credit", reversed_by__isnull=True).select_related(
         "charge__student", "evidence").order_by("-id")[:10]
     return render(request, "ledger/matches.html", staff_ctx(request, "matches") | {
-        "proposed": proposed, "posted": posted, "me": request.user})
+        "title": "Reconciliation", "blurb": "Maker proposes, checker approves. Credit exists only after both.", "proposed": proposed, "posted": posted, "me": request.user})
 
 
 @role("accountant")
@@ -187,36 +249,43 @@ def reverse(request, pk):
     return redirect("matches")
 
 
-def table_page(request, active, title, blurb, cols, rows):
+def when(x):
+    return timezone.localtime(x).strftime("%d %b %Y, %H:%M")
+
+
+def table_page(request, active, title, blurb, cols, rows, mono=()):
     return render(request, "ledger/table.html", staff_ctx(request, active) | {
-        "title": title, "blurb": blurb, "cols": cols, "rows": rows})
+        "title": title, "blurb": blurb, "cols": cols, "rows": rows, "mono": mono})
 
 
 @role("accountant", "checker", "admin")
 def exceptions(request):
-    rows = [(e.created_at, e.get_kind_display() if hasattr(e, "get_kind_display") else e.kind.replace("_", " "),
-             e.detail, e.status) for e in ExceptionCase.objects.order_by("-id")]
-    return table_page(request, "exceptions", "Exception queue",
-                      "Unmatched declarations and unclaimed evidence are separate cases. Nothing is guessed.",
-                      ["Raised", "Type", "Detail", "Status"], rows)
+    rows = []
+    for e in ExceptionCase.objects.select_related("declaration__student", "evidence").order_by("-id"):
+        st = e.declaration.student if e.declaration else None
+        rows.append((when(e.created_at), st.name if st else "Unassigned", e.kind.replace("_", " ").capitalize(),
+                     e.detail, e.status.capitalize()))
+    return table_page(request, "exceptions", "Review queue",
+                      "Unmatched declarations and unclaimed evidence are separate cases with separate owners. Nothing is guessed.",
+                      ["Raised", "Student", "Case", "Detail", "Status"], rows)
 
 
 @role("accountant", "checker", "admin")
 def audit_view(request):
-    rows = [(a.created_at, a.actor.username if a.actor else "-", a.action, a.obj, a.new or a.reason, a.outcome)
-            for a in AuditEvent.objects.select_related("actor").order_by("-id")[:200]]
-    return table_page(request, "audit", "Audit trail",
-                      "Append-only. Denied attempts are recorded too.",
-                      ["When", "Actor", "Action", "Object", "Detail", "Outcome"], rows)
+    rows = [(when(a.created_at), a.actor.username if a.actor else "system", a.action.replace("_", " "), a.obj,
+             a.new or a.reason, a.outcome) for a in AuditEvent.objects.select_related("actor").order_by("-id")[:200]]
+    return table_page(request, "audit", "Audit log",
+                      "Append-only record of every change. Denied attempts are recorded too.",
+                      ["When", "Actor", "Action", "Object", "Detail", "Outcome"], rows, mono=(3,))
 
 
 @role("accountant", "checker", "admin")
 def intake(request):
-    rows = [(i.created_at, i.kind, i.actor.username if i.actor else "-", i.payload, i.outcome)
-            for i in IntakeLog.objects.select_related("actor").order_by("-id")[:200]]
-    return table_page(request, "intake", "Intake backlog",
+    rows = [(when(i.created_at), i.kind.replace("_", " "), i.actor.username if i.actor else "system", i.payload,
+             i.outcome) for i in IntakeLog.objects.select_related("actor").order_by("-id")[:200]]
+    return table_page(request, "intake", "Source log",
                       "Every inbound item as it arrived, including rejected and duplicate ones. Never edited or deleted.",
-                      ["When", "Kind", "By", "Item", "Outcome"], rows)
+                      ["Received", "Kind", "By", "Item", "Outcome"], rows, mono=(3,))
 
 
 @role("accountant", "checker", "admin")
@@ -226,8 +295,9 @@ def reports(request):
         paid = s.charge_paid(c)
         cand = money(VerifiedMatch.objects.filter(state="proposed", declaration__charge=c), "declaration__amount")
         decl = money(PaymentDeclaration.objects.filter(charge=c, status="submitted"))
-        rows.append((c.student.name, f"{c.label} · {c.term.name}", f"{c.amount:,}", f"{decl:,}", f"{cand:,}",
-                     f"{paid:,}", f"{c.amount - paid:,}"))
-    return table_page(request, "reports", "Simulated balances",
+        rows.append((c.student.name, c.student.student_no, f"{c.label} · {c.term.name}", f"{c.amount:,}",
+                     f"{decl:,}", f"{cand:,}", f"{paid:,}", f"{c.amount - paid:,}"))
+    return table_page(request, "reports", "Student accounts",
                       "Declared and candidate amounts are shown apart from posted. Only posted reduces a balance.",
-                      ["Student", "Charge", "Due", "Declared", "Candidate", "Posted", "Balance"], rows)
+                      ["Student", "Student no.", "Charge", "Due (KES)", "Declared", "Candidate", "Posted", "Balance"],
+                      rows, mono=(1, 3, 4, 5, 6, 7))

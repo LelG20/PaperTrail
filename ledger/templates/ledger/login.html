@@ -1,17 +1,28 @@
 {% extends "ledger/base.html" %}
 {% block top %}
-<div class="hero"><div class="card">
- <div class="brand" style="margin-left:0"><div class="logo"></div>PaperTrail</div>
- <h1>Follow the money.</h1>
- <p class="sub">Multi-channel student payment reconciliation. A declaration never credits an account; only verified evidence plus a second pair of eyes does.</p>
- <span class="sim">● Simulated · synthetic data only</span>
- {% if demo %}
- <div class="demo" style="margin-top:20px">
-  <a href="{% url 'demo' 'accountant' %}"><b class="cy">Accountant desk</b><small>Import statements, run matching, handle exceptions</small></a>
-  <a href="{% url 'demo' 'checker' %}"><b class="vi">Checker</b><small>Approve postings and reverse them with a reason</small></a>
-  <a href="{% url 'demo' 'payer' %}"><b class="li">Parent · Grace</b><small>Two children, pays by M-Pesa</small></a>
-  <a href="{% url 'demo' 'payer2' %}"><b class="am">Parent · Peter</b><small>Father of Amani, pays through a different channel</small></a>
- </div>
- {% endif %}
-</div></div>
+<div class="auth">
+ <section class="hero">
+  <div class="brand" style="padding:0"><span class="logo"><svg><use href="#i-logo"/></svg></span>PaperTrail</div>
+  <h1>Every payment, matched to the right student.</h1>
+  <p>Multi-channel reconciliation for institutions that collect through M-Pesa, bank transfer and more. A declaration never credits an account. Only verified evidence and a second approver do.</p>
+  <div class="pillars">
+   <div><span class="ck"><svg class="i"><use href="#i-rec"/></svg></span><span><b>Append-only ledger</b><small>Corrections are new entries. History is never edited.</small></span></div>
+   <div><span class="ck"><svg class="i"><use href="#i-rec"/></svg></span><span><b>No double credit</b><small>Enforced in the database, not just the interface.</small></span></div>
+   <div><span class="ck"><svg class="i"><use href="#i-rec"/></svg></span><span><b>Maker and checker</b><small>The person who proposes a match cannot approve it.</small></span></div>
+  </div>
+ </section>
+ <section class="form-side"><div class="box">
+  <h1 style="font-size:28px">Welcome back</h1>
+  <p class="mu" style="margin:6px 0 20px">Choose a demo workspace. All data is synthetic.</p>
+  <span class="sim">Simulated · not the official AIU ledger</span>
+  {% if demo %}
+  <div style="margin-top:14px">
+   <a class="role" href="{% url 'demo' 'accountant' %}"><span class="av" style="--h:225">A</span><span><b>Accountant</b><small>Import statements, run matching, handle the review queue</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+   <a class="role" href="{% url 'demo' 'checker' %}"><span class="av" style="--h:265">C</span><span><b>Checker</b><small>Approve postings and reverse them with a reason</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+   <a class="role" href="{% url 'demo' 'payer' %}"><span class="av" style="--h:155">G</span><span><b>Parent · Grace</b><small>Three children, pays by M-Pesa</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+   <a class="role" href="{% url 'demo' 'payer2' %}"><span class="av" style="--h:35">P</span><span><b>Parent · Peter</b><small>Father of Amani, shares the account with Grace</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+  </div>
+  {% endif %}
+ </div></section>
+</div>
 {% endblock %}

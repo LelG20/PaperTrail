@@ -1,17 +1,15 @@
 {% extends "ledger/base.html" %}
+{% block actions %}<a class="btn ghost" href="?sample=1">Load sample statement</a>{% endblock %}
 {% block content %}
-<h1>Import institution evidence</h1>
-<p class="sub">Statement CSV (<span class="mono">provider_ref, amount, currency, paid_at</span>). The same file or the same transaction code can never be counted twice, and one bad row rejects the whole file.</p>
-<div class="card">
-<form method="post" enctype="multipart/form-data">{% csrf_token %}
- <div class="form" style="grid-template-columns:1fr 1fr">
-  <div><label>Source account</label><select name="source">{% for s in sources %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
-  <div><label>File name</label><input name="name" value="statement.csv"></div>
- </div>
- <label style="margin-top:14px">Upload CSV</label><input type="file" name="file" accept=".csv">
- <label style="margin-top:14px">…or paste</label>
- <textarea name="csv" rows="8" class="mono">{{ text }}</textarea>
- <div class="flex" style="margin-top:14px"><button type="submit">Import evidence</button><a class="btn ghost" href="?sample=1">Load sample</a></div>
-</form>
+<div class="card" style="max-width:820px">
+ <form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <div class="form">
+   <div><label>Source account</label><select name="source">{% for s in sources %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+   <div><label>File name</label><input name="name" value="statement.csv"></div>
+   <div class="span2"><label>Upload CSV</label><input type="file" name="file" accept=".csv"></div>
+   <div class="span2"><label>Or paste rows</label><textarea name="csv" rows="8">{{ text }}</textarea></div>
+  </div>
+  <div class="flex" style="margin-top:18px"><button type="submit"><svg class="i"><use href="#i-up"/></svg>Import evidence</button><span class="mu">Columns: <span class="mono">provider_ref, amount, currency, paid_at</span></span></div>
+ </form>
 </div>
 {% endblock %}

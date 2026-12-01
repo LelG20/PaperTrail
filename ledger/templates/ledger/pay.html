@@ -1,51 +1,63 @@
 {% extends "ledger/base.html" %}{% load humanize %}
 {% block top %}
-<div class="bar">
- <div class="brand"><div class="logo"></div>PaperTrail</div>
- <div class="flex"><span class="sim">● Simulated · not the official AIU ledger</span><span class="mu">{{ who }}</span><a class="btn ghost sm" href="{% url 'logout' %}">Sign out</a></div>
-</div>
-<h1>Your students</h1>
-<p class="sub">Balances change only when a payment has been matched to institution evidence and approved.</p>
-{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
-
-{% for k in kids %}
-<div class="card" style="margin-bottom:20px">
- <div class="flex"><h1 style="font-size:22px;margin:0">{{ k.st.name }}</h1><span class="mono mu">{{ k.st.student_no }}</span></div>
- {% for row in k.charges %}
- <div class="charge">
-  <div class="ring" style="--p:{{ row.pct }};--c:{% if row.bal == 0 %}var(--li){% else %}var(--cy){% endif %}"><span>{{ row.pct }}%</span></div>
-  <div class="sp">
-   <b>{{ row.c.label }}</b> <span class="mu">· {{ row.c.term.name }}</span>
-   <div class="mono" style="margin-top:4px">
-     <span class="mu">due</span> {{ row.c.amount|intcomma }} &nbsp;<span class="mu">paid</span> <span class="li">{{ row.paid|intcomma }}</span> &nbsp;<span class="mu">balance</span> <span class="{% if row.bal %}am{% else %}li{% endif %}">{{ row.bal|intcomma }}</span>
+<div class="ptop"><div class="pwrap">
+ <div class="row">
+  <div class="brand"><span class="logo"><svg><use href="#i-logo"/></svg></span>PaperTrail</div>
+  <div class="flex"><span class="sim">Simulated · not the official AIU ledger</span><a class="btn ghost sm" href="{% url 'logout' %}"><svg class="i" style="width:15px;height:15px"><use href="#i-out"/></svg>Sign out</a></div>
+ </div>
+ <h1>Hello, {{ who }}</h1>
+ <p>Your balance changes only when a payment has been matched to the institution's evidence and approved.</p>
+</div></div>
+<div class="pbody">
+ {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+ {% for k in kids %}
+ <div class="card stu">
+  <div class="hd">
+   <span class="av" style="--h:{{ k.who.hue }}">{{ k.who.ini }}</span>
+   <div><h2>{{ k.st.name }}</h2><span class="mu mono">{{ k.st.student_no }}</span></div>
+   <div class="sums">
+    <div><small>Billed</small><b class="num">{{ k.billed|intcomma }}</b></div>
+    <div><small>Paid</small><b class="num" style="color:var(--ok)">{{ k.paid|intcomma }}</b></div>
+    <div><small>Outstanding</small><b class="num">{{ k.owed|intcomma }}</b></div>
    </div>
-   {% if row.rows %}<details><summary>{{ row.rows|length }} payment{{ row.rows|length|pluralize }}</summary>
-    <table>{% for r in row.rows %}<tr><td class="mono">{{ r.a.evidence.provider_ref }}</td><td>{{ r.a.evidence.source.name }}</td><td>{{ r.by }}</td><td class="mono">{{ r.a.amount|intcomma }}</td><td>{% if r.reversed %}<span class="pill bad">reversed</span>{% else %}<span class="pill ok">posted</span>{% endif %}</td></tr>{% endfor %}</table>
-   </details>{% endif %}
+  </div>
+  <div class="cols">
+   <div>
+    {% for row in k.charges %}
+    <div class="chg">
+     <div class="t"><b>{{ row.c.label }} <span class="mu" style="font-weight:400">· {{ row.c.term.name }}</span></b>{% if row.bal == 0 %}<span class="st tone-ok">Cleared</span>{% else %}<span class="st tone-warn">Balance {{ row.bal|intcomma }}</span>{% endif %}</div>
+     <div class="bar {% if row.bal == 0 %}done{% endif %}"><i style="width:{{ row.pct }}%"></i></div>
+     <div class="m"><span>Paid <b class="num">KES {{ row.paid|intcomma }}</b> of <b class="num">{{ row.c.amount|intcomma }}</b></span><span>{{ row.pct }}%</span></div>
+     {% if row.rows %}<details><summary>{{ row.rows|length }} payment{{ row.rows|length|pluralize }}</summary>
+      <div class="inst">{% for r in row.rows %}<div><span class="mono">{{ r.a.evidence.provider_ref }}</span><span>{{ r.a.evidence.source.name }}</span><span>{{ r.by }}</span><span class="num amt">{{ r.a.amount|intcomma }}</span>{% if r.reversed %}<span class="st tone-mu">Reversed</span>{% else %}<span class="st tone-ok">Posted</span>{% endif %}</div>{% endfor %}</div>
+     </details>{% endif %}
+    </div>
+    {% endfor %}
+    {% if k.pending %}<div class="chg"><div class="t"><b>Awaiting verification</b></div>
+     <div class="inst" style="margin-top:10px">{% for p in k.pending %}<div><span class="mono">{{ p.provider_ref }}</span><span>{{ p.charge.label }}</span><span></span><span class="num amt">{{ p.amount|intcomma }}</span><span class="st {% if p.status == 'matched' %}tone-vi{% else %}tone-warn{% endif %}">{% if p.status == 'matched' %}Awaiting approval{% else %}Declared{% endif %}</span></div>{% endfor %}</div></div>{% endif %}
+   </div>
+   <div class="pay-panel">
+    {% if k.options %}
+    <h3>Make a payment</h3><p class="help">Pay through your usual channel, then declare it here with the transaction code.</p>
+    <form method="post" action="{% url 'declare' %}">{% csrf_token %}
+     <input type="hidden" name="student" value="{{ k.st.pk }}">
+     <div class="form">
+      <div class="span2"><label>What are you paying?</label>
+       <select name="option" onchange="this.form.amount.value=this.selectedOptions[0].dataset.s">
+        {% for o in k.options %}<option value="{{ o.purpose }}:{{ o.charge.pk }}" data-s="{{ o.suggested }}">{{ o.label }} · KES {{ o.suggested|intcomma }}</option>{% endfor %}
+       </select></div>
+      <div><label>Amount (KES)</label><input name="amount" type="number" min="1" value="{{ k.options.0.suggested }}" required></div>
+      <div><label>Channel</label><select name="channel"><option value="mpesa">M-Pesa</option><option value="bank">Bank</option></select></div>
+      <div class="span2"><label>Transaction code</label><input name="ref" placeholder="e.g. RFT4X8LP09" class="mono" required></div>
+      <div class="span2"><button type="submit" style="width:100%;justify-content:center">Declare payment</button></div>
+     </div>
+    </form>
+    <p class="help" style="margin:14px 0 0">The suggested amount can be edited, so instalments work. Declaring does not change your balance.</p>
+    {% else %}<h3>All settled</h3><p class="help">Nothing is outstanding for this student.</p>{% endif %}
+   </div>
   </div>
  </div>
+ {% empty %}<div class="card empty">No students are linked to your account yet. Ask the finance office to approve your link.</div>
  {% endfor %}
-
- {% if k.pending %}<h2 style="margin-top:18px">Awaiting verification</h2>
-  {% for p in k.pending %}<div class="flex" style="padding:6px 0"><span class="mono">{{ p.provider_ref }}</span><span class="mono">KES {{ p.amount|intcomma }}</span><span class="pill warn">{% if p.status == 'matched' %}matched · awaiting approval{% else %}declared{% endif %}</span><span class="mu">{{ p.charge.label }}</span></div>{% endfor %}
- {% endif %}
-
- {% if k.options %}
- <h2 style="margin-top:20px">Declare a payment</h2>
- <form method="post" action="{% url 'declare' %}" class="form">{% csrf_token %}
-  <input type="hidden" name="student" value="{{ k.st.pk }}">
-  <div style="grid-column:span 2"><label>What are you paying?</label>
-   <select name="option" onchange="this.form.amount.value=this.selectedOptions[0].dataset.s">
-    {% for o in k.options %}<option value="{{ o.purpose }}:{{ o.charge.pk }}" data-s="{{ o.suggested }}">{{ o.label }} — KES {{ o.suggested|intcomma }}</option>{% endfor %}
-   </select></div>
-  <div><label>Amount (KES)</label><input name="amount" type="number" min="1" value="{{ k.options.0.suggested }}" required></div>
-  <div><label>Channel</label><select name="channel"><option value="mpesa">M-Pesa</option><option value="bank">Bank</option></select></div>
-  <div style="grid-column:span 2"><label>Transaction code</label><input name="ref" placeholder="e.g. RFT4X8LP09" required class="mono"></div>
-  <div><button type="submit">Declare payment</button></div>
- </form>
- <p class="mu" style="font-size:13px;margin-bottom:0">The suggested amount is editable, so instalments work. Declaring does not change your balance.</p>
- {% endif %}
 </div>
-{% empty %}<div class="card">No students are linked to your account yet. Ask the finance office to approve your link.</div>
-{% endfor %}
 {% endblock %}
