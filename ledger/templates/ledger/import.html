@@ -1,0 +1,17 @@
+{% extends "ledger/base.html" %}
+{% block content %}
+<h1>Import institution evidence</h1>
+<p class="sub">Statement CSV (<span class="mono">provider_ref, amount, currency, paid_at</span>). The same file or the same transaction code can never be counted twice, and one bad row rejects the whole file.</p>
+<div class="card">
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+ <div class="form" style="grid-template-columns:1fr 1fr">
+  <div><label>Source account</label><select name="source">{% for s in sources %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></div>
+  <div><label>File name</label><input name="name" value="statement.csv"></div>
+ </div>
+ <label style="margin-top:14px">Upload CSV</label><input type="file" name="file" accept=".csv">
+ <label style="margin-top:14px">…or paste</label>
+ <textarea name="csv" rows="8" class="mono">{{ text }}</textarea>
+ <div class="flex" style="margin-top:14px"><button type="submit">Import evidence</button><a class="btn ghost" href="?sample=1">Load sample</a></div>
+</form>
+</div>
+{% endblock %}

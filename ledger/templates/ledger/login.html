@@ -1,0 +1,17 @@
+{% extends "ledger/base.html" %}
+{% block top %}
+<div class="hero"><div class="card">
+ <div class="brand" style="margin-left:0"><div class="logo"></div>PaperTrail</div>
+ <h1>Follow the money.</h1>
+ <p class="sub">Multi-channel student payment reconciliation. A declaration never credits an account; only verified evidence plus a second pair of eyes does.</p>
+ <span class="sim">● Simulated · synthetic data only</span>
+ {% if demo %}
+ <div class="demo" style="margin-top:20px">
+  <a href="{% url 'demo' 'accountant' %}"><b class="cy">Accountant desk</b><small>Import statements, run matching, handle exceptions</small></a>
+  <a href="{% url 'demo' 'checker' %}"><b class="vi">Checker</b><small>Approve postings and reverse them with a reason</small></a>
+  <a href="{% url 'demo' 'payer' %}"><b class="li">Parent · Grace</b><small>Two children, pays by M-Pesa</small></a>
+  <a href="{% url 'demo' 'payer2' %}"><b class="am">Parent · Peter</b><small>Father of Amani, pays through a different channel</small></a>
+ </div>
+ {% endif %}
+</div></div>
+{% endblock %}

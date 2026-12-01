@@ -1,0 +1,9 @@
+{% extends "ledger/base.html" %}
+{% block content %}
+<h1>{{ title }}</h1><p class="sub">{{ blurb }}</p>
+<div class="card" style="overflow-x:auto">
+ <table><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr>
+ {% for r in rows %}<tr>{% for cell in r %}<td class="{% if forloop.counter0 > 1 %}mono{% endif %}">{{ cell }}</td>{% endfor %}</tr>
+ {% empty %}<tr><td class="mu" colspan="{{ cols|length }}">Nothing here yet.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "ledger/base.html" %}{% load humanize %}
+{% block content %}
+<div class="bar" style="margin:0"><div><h1>Matching &amp; posting</h1>
+<p class="sub">Maker proposes, checker approves. You cannot approve what you proposed.</p></div>
+{% if not is_checker %}<form method="post" action="{% url 'run_matching' %}">{% csrf_token %}<button type="submit">▶ Run matching</button></form>{% endif %}</div>
+
+<div class="card">
+ <h2>Awaiting approval</h2>
+ <table><tr><th>Student</th><th>Charge</th><th>Code</th><th>Payer</th><th>Amount</th><th></th></tr>
+ {% for m in proposed %}<tr>
+  <td>{{ m.declaration.student.name }}</td><td>{{ m.declaration.charge.label }}</td>
+  <td class="mono">{{ m.evidence.provider_ref }}</td><td>{{ m.declaration.payer.first_name }}</td>
+  <td class="num">{{ m.evidence.amount|intcomma }}</td>
+  <td>{% if is_checker %}<form method="post" action="{% url 'approve' m.pk %}">{% csrf_token %}<button class="sm" type="submit">Approve &amp; post</button></form>{% else %}<span class="pill warn">needs a checker</span>{% endif %}</td>
+ </tr>{% empty %}<tr><td colspan="6" class="mu">Nothing waiting. Import a statement, then run matching.</td></tr>{% endfor %}</table>
+</div>
+
+<div class="card" style="margin-top:16px">
+ <h2>Recently posted</h2>
+ <table><tr><th>Student</th><th>Charge</th><th>Code</th><th>Amount</th><th></th></tr>
+ {% for a in posted %}<tr>
+  <td>{{ a.charge.student.name }}</td><td>{{ a.charge.label }}</td><td class="mono">{{ a.evidence.provider_ref }}</td><td class="num">{{ a.amount|intcomma }}</td>
+  <td>{% if is_checker %}<form method="post" action="{% url 'reverse' a.pk %}" class="flex">{% csrf_token %}<input name="reason" placeholder="Reason (required)" style="width:190px;padding:6px 10px"><button class="sm ghost" type="submit">Reverse</button></form>{% endif %}</td>
+ </tr>{% empty %}<tr><td colspan="5" class="mu">No postings yet.</td></tr>{% endfor %}</table>
+ <p class="mu" style="margin-bottom:0">A reversal adds a compensating entry. The original posting is never edited.</p>
+</div>
+{% endblock %}

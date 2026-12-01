@@ -1,0 +1,40 @@
+{% extends "ledger/base.html" %}{% load humanize %}
+{% block content %}
+<h1>Reconciliation overview</h1>
+<p class="sub">Three numbers that must never be confused: what payers claim, what looks matched, and what is actually posted.</p>
+
+<div class="grid g4">
+ <div class="card kpi"><div class="l">Declared</div><div class="v num am">{{ declared|intcomma }}</div><small>claimed, no evidence yet</small></div>
+ <div class="card kpi"><div class="l">Candidate</div><div class="v num vi">{{ candidate|intcomma }}</div><small>{{ pending }} match{{ pending|pluralize:"es" }} awaiting a checker</small></div>
+ <div class="card kpi"><div class="l">Posted</div><div class="v num li">{{ posted|intcomma }}</div><small>verified and approved</small></div>
+ <div class="card kpi"><div class="l">Open exceptions</div><div class="v num {% if open_cases %}rd{% else %}li{% endif %}">{{ open_cases }}</div><small>need a human decision</small></div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+ <div class="card">
+  <h2>Posted by charge type</h2>
+  <div class="bars">{% for label, v, w in bars %}
+   <div class="row"><span>{{ label }}</span><div class="track"><div class="fill" style="width:{{ w }}%"></div></div><span class="num">{{ v|intcomma }}</span></div>
+  {% endfor %}</div>
+  <div class="flex" style="margin-top:20px">
+   <div class="ring" style="--p:{{ pct }};--c:var(--vi)"><span>{{ pct }}%</span></div>
+   <div><b>Collected of total billed</b><div class="mu">KES {{ posted|intcomma }} of {{ total_due|intcomma }}</div></div>
+  </div>
+ </div>
+ <div class="card feed">
+  <h2>Live activity</h2>
+  {% for e in feed %}<div><span class="dot {% if e.outcome == 'denied' %}denied{% endif %}"></span><span><b>{{ e.actor.username|default:"system" }}</b> {{ e.action }} <span class="mu">{{ e.new|default:e.reason }}</span></span></div>{% empty %}<div class="mu">Nothing yet.</div>{% endfor %}
+  <a class="cy" href="{% url 'audit' %}" style="display:block;margin-top:12px">Full audit trail →</a>
+ </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+ <h2>Try the flow</h2>
+ <div class="flex">
+  <a class="btn" href="{% url 'import' %}?sample=1">1 · Load a sample statement</a>
+  <a class="btn vi" href="{% url 'matches' %}">2 · Match &amp; approve</a>
+  <a class="btn ghost" href="{% url 'exceptions' %}">3 · See what was held back</a>
+ </div>
+ <p class="mu" style="margin-bottom:0">Matching is exact (channel + code + amount). Anything else is held for review, never guessed.</p>
+</div>
+{% endblock %}

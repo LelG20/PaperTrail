@@ -1,23 +1,24 @@
-"""
-URL configuration for papertrail project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-
 from django.contrib import admin
 from django.urls import path
 
+from ledger import views as v
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("", v.home, name="home"),
+    path("login/", v.login_view, name="login"),
+    path("demo/<str:who>/", v.demo_login, name="demo"),
+    path("logout/", v.logout_view, name="logout"),
+    path("pay/", v.pay, name="pay"),
+    path("pay/declare/", v.declare, name="declare"),
+    path("desk/", v.desk, name="desk"),
+    path("desk/import/", v.import_view, name="import"),
+    path("desk/matches/", v.matches, name="matches"),
+    path("desk/matches/run/", v.run_matching, name="run_matching"),
+    path("desk/matches/<int:pk>/approve/", v.approve, name="approve"),
+    path("desk/allocations/<int:pk>/reverse/", v.reverse, name="reverse"),
+    path("desk/exceptions/", v.exceptions, name="exceptions"),
+    path("desk/audit/", v.audit_view, name="audit"),
+    path("desk/intake/", v.intake, name="intake"),
+    path("desk/reports/", v.reports, name="reports"),
 ]
