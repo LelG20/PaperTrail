@@ -18,6 +18,7 @@ urlpatterns = [
     path("desk/matches/run/", v.run_matching, name="run_matching"),
     path("desk/matches/<int:pk>/approve/", v.approve, name="approve"),
     path("desk/allocations/<int:pk>/reverse/", v.reverse, name="reverse"),
+    path("desk/exceptions/<int:pk>/resolve/", v.resolve, name="resolve"),
     path("desk/exceptions/", v.exceptions, name="exceptions"),
     path("desk/audit/", v.audit_view, name="audit"),
     path("desk/intake/", v.intake, name="intake"),

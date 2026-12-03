@@ -203,3 +203,35 @@ class Standing(Base):
         r = self.client.get("/desk/reports/")
         self.assertEqual(r.content.decode().count("data-name="), 2)
         self.assertEqual(self.client.get(f"/desk/students/{self.stu.pk}/").status_code, 200)
+
+
+class Anomalies(Base):
+    def test_mismatch_is_corrected_traceably_then_posts(self):
+        d = self.declare("QJK4ABC200", 24000)
+        s.import_statement(self.acc, self.src, "m.csv", self.csv(("QJK4ABC200", 30000)))
+        s.propose_matches(self.acc)
+        case = ExceptionCase.objects.get(kind="amount_mismatch")
+        with self.assertRaises(s.Refused):
+            s.resolve_case(self.acc, case, "accept_evidence", "")  # note required
+        s.resolve_case(self.acc, case, "accept_evidence", "Payer confirmed 30,000")
+        self.assertEqual(s.propose_matches(self.acc), 1)
+        a = s.approve_match(self.chk, d.verifiedmatch)
+        self.assertEqual(a.amount, 30000)
+        ev = AuditEvent.objects.get(action="correct_declaration")
+        self.assertEqual((ev.old, ev.new), ("KES 24,000", "KES 30,000"))
+
+    def test_reversal_from_student_page_and_pending_posted_split(self):
+        self.post("QJK4ABC201", 40000)
+        a = ChargeAllocation.objects.get()
+        self.client.force_login(self.chk)
+        self.client.post(f"/desk/allocations/{a.pk}/reverse/", {"reason": "Wrong student", "next": f"/desk/students/{self.stu.pk}/"})
+        r = self.client.get(f"/desk/students/{self.stu.pk}/")
+        self.assertContains(r, "Reversed: Wrong student")
+        self.assertEqual(s.charge_paid(self.tuition), 0)
+
+    def test_open_redirect_is_ignored(self):
+        self.post("QJK4ABC202", 1000)
+        a = ChargeAllocation.objects.get()
+        self.client.force_login(self.chk)
+        r = self.client.post(f"/desk/allocations/{a.pk}/reverse/", {"reason": "x", "next": "//evil.example"})
+        self.assertEqual(r["Location"], "/desk/matches/")

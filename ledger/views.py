@@ -126,20 +126,24 @@ def txn_rows(student=None):
     rows = []
     decls = PaymentDeclaration.objects.select_related("student", "charge", "payer")
     for d in decls.filter(student=student) if student else decls:
-        key, note = "declared", ""
+        key, note, alloc, mid = "declared", "", None, None
         m = VerifiedMatch.objects.filter(declaration=d).first()
         if m and m.state == "approved":
             a = ChargeAllocation.objects.filter(match=m, kind="credit").first()
             key = "reversed" if a and hasattr(a, "reversed_by") else "posted"
+            alloc = a.pk if key == "posted" else None
+            if key == "reversed":
+                note = "Reversed: " + a.reversed_by.reason
         elif m:
-            key = "awaiting"
+            key, mid = "awaiting", m.pk
         else:
             case = ExceptionCase.objects.filter(declaration=d, status="open").first()
             if case:
                 key, note = "held", case.detail
         rows.append({"when": d.created_at, "who": person(d.student), "charge": d.charge.label,
                      "payer": d.payer.first_name, "channel": d.channel, "ref": d.provider_ref,
-                     "amount": d.amount, "key": key, "label": STATUS[key][0], "tone": STATUS[key][1], "note": note})
+                     "amount": d.amount, "key": key, "label": STATUS[key][0], "tone": STATUS[key][1], "note": note,
+                     "alloc": alloc, "match": mid, "proposer": m.proposed_by_id if m else None})
     for ev in ([] if student else PaymentEvidence.objects.filter(state="imported").select_related("source", "batch")):
         if not PaymentDeclaration.objects.filter(channel=ev.source.channel, provider_ref=ev.provider_ref).exists():
             rows.append({"when": ev.batch.uploaded_at, "who": person(None), "charge": "-", "payer": "-",
@@ -239,7 +243,7 @@ def approve(request, pk):
         messages.success(request, f"Posted KES {a.amount:,} to {a.charge.label}.")
     except s.Refused as e:
         messages.error(request, str(e))
-    return redirect("matches")
+    return back(request, "matches")
 
 
 @role("checker")
@@ -250,7 +254,12 @@ def reverse(request, pk):
         messages.success(request, "Reversed with a compensating entry. History is kept.")
     except s.Refused as e:
         messages.error(request, str(e))
-    return redirect("matches")
+    return back(request, "matches")
+
+
+def back(request, default):
+    nxt = request.POST.get("next", "")
+    return redirect(nxt if nxt.startswith("/desk/") and not nxt.startswith("//") else default)
 
 
 def when(x):
@@ -264,14 +273,23 @@ def table_page(request, active, title, blurb, cols, rows, mono=()):
 
 @role("accountant", "checker", "admin")
 def exceptions(request):
-    rows = []
-    for e in ExceptionCase.objects.select_related("declaration__student", "evidence").order_by("-id"):
-        st = e.declaration.student if e.declaration else None
-        rows.append((when(e.created_at), st.name if st else "Unassigned", e.kind.replace("_", " ").capitalize(),
-                     e.detail, e.status.capitalize()))
-    return table_page(request, "exceptions", "Review queue",
-                      "Unmatched declarations and unclaimed evidence are separate cases with separate owners. Nothing is guessed.",
-                      ["Raised", "Student", "Case", "Detail", "Status"], rows)
+    qs = ExceptionCase.objects.select_related("declaration__student", "declaration__payer", "evidence").order_by("status", "-id")
+    return render(request, "ledger/exceptions.html", staff_ctx(request, "exceptions") | {
+        "title": "Review queue", "cases": [{"e": e, "label": e.kind.replace("_", " ").capitalize(), "who": person(e.declaration.student if e.declaration else None)}
+                                           for e in qs],
+        "blurb": "Unmatched declarations and unclaimed evidence are separate cases. Nothing is guessed; every decision is logged."})
+
+
+@role("accountant", "checker")
+@require_POST
+def resolve(request, pk):
+    try:
+        s.resolve_case(request.user, get_object_or_404(ExceptionCase, pk=pk), request.POST.get("action", ""),
+                       request.POST.get("note", ""))
+        messages.success(request, "Case resolved and logged. Run matching to pick up any correction.")
+    except s.Refused as e:
+        messages.error(request, str(e))
+    return redirect("exceptions")
 
 
 @role("accountant", "checker", "admin")
@@ -324,6 +342,9 @@ def student_view(request, pk):
     st = get_object_or_404(Student, pk=pk)
     sm = student_summary(st, s.current_term())
     payers = PayerAccess.objects.filter(student=st, status="approved").select_related("user")
+    rows = txn_rows(student=st)
     return render(request, "ledger/student.html", staff_ctx(request, "reports") | {
         "title": st.name, "blurb": f"{st.student_no} · {st.programme_name} · Year {st.year}", "sm": sm,
-        "payers": payers, "rows": txn_rows(student=st), "term": s.current_term()})
+        "payers": payers, "term": s.current_term(), "me": request.user,
+        "pending": [r for r in rows if r["key"] in ("declared", "awaiting", "held")],
+        "posted": [r for r in rows if r["key"] in ("posted", "reversed")]})

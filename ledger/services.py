@@ -264,3 +264,28 @@ def reverse_allocation(user, allocation, reason):
     audit(user, "reverse", f"allocation:{allocation.pk}", old=f"credit KES {allocation.amount}",
           new="reversed", reason=reason)
     return rev
+
+
+def resolve_case(user, case, action, note):
+    """Close a review case. `accept_evidence` corrects a mismatched declaration to the bank/M-Pesa figure
+    (old value kept in the audit log); `close` records a decision with no money effect."""
+    if not (in_group(user, "accountant") or in_group(user, "checker")):
+        deny(user, "resolve_case", "Only accountants or checkers can resolve cases.")
+    if case.status != "open":
+        raise Refused("This case is already resolved.")
+    if not note.strip():
+        raise Refused("A note is required.")
+    with transaction.atomic():
+        if action == "accept_evidence":
+            d, ev = case.declaration, case.evidence
+            if case.kind != ExceptionCase.MISMATCH or d.status != PaymentDeclaration.SUBMITTED or ev.state != PaymentEvidence.IMPORTED:
+                raise Refused("Only an open amount mismatch can be corrected this way.")
+            audit(user, "correct_declaration", f"declaration:{d.pk}", old=f"KES {d.amount:,}",
+                  new=f"KES {ev.amount:,}", reason=note)
+            d.amount = ev.amount
+            d.save()
+        elif action != "close":
+            raise Refused("Unknown action.")
+        case.status, case.resolution = "resolved", f"{action}: {note}"[:300]
+        case.save()
+    audit(user, "resolve_case", f"case:{case.pk}", new=action, reason=note)

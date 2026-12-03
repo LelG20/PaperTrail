@@ -1,0 +1,16 @@
+{% extends "ledger/base.html" %}{% load humanize %}
+{% block content %}
+<div class="card"><div class="tw"><table>
+ <thead><tr><th>Raised</th><th>Student</th><th>Case</th><th>Detail</th><th>Decision</th></tr></thead>
+ <tbody>{% for c in cases %}{% with e=c.e %}<tr>
+  <td class="mu" style="white-space:nowrap">{{ e.created_at|date:"d M, H:i" }}</td>
+  <td><div class="who {% if c.who.ini == '?' %}un{% endif %}"><span class="av sm" style="--h:{{ c.who.hue }}">{{ c.who.ini }}</span><div><b>{{ c.who.name }}</b><small>{{ c.who.no }}</small></div></div></td>
+  <td><span class="st tone-{% if e.status == 'open' %}bad{% else %}ok{% endif %}">{{ c.label }}</span></td>
+  <td>{{ e.detail }}{% if e.resolution %}<div class="mu" style="font-size:12px">{{ e.resolution }}</div>{% endif %}</td>
+  <td>{% if e.status == 'open' and is_accountant or e.status == 'open' and is_checker %}<form method="post" action="{% url 'resolve' e.pk %}" class="flex">{% csrf_token %}
+   <input name="note" placeholder="Note (required)" style="width:170px;padding:7px 10px">
+   {% if e.kind == 'amount_mismatch' %}<button class="sm" name="action" value="accept_evidence" title="Set the declared amount to the evidence amount">Use evidence amount</button>{% endif %}
+   <button class="sm ghost" name="action" value="close">Close</button></form>{% elif e.status != 'open' %}<span class="st tone-ok">Resolved</span>{% endif %}</td>
+ </tr>{% endwith %}{% empty %}<tr><td colspan="5" class="empty">Nothing to review.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

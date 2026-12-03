@@ -22,5 +22,16 @@
 <div class="card" style="margin-top:18px"><div class="ch"><h2>Charges</h2></div>
  {% for c in sm.charges %}<div class="meter"><div class="m"><span>{{ c.label }} · {{ c.term }}</span><b class="num">{{ c.paid|intcomma }} / {{ c.billed|intcomma }}</b></div><div class="track"><i style="width:{{ c.pct }}%"></i></div></div>{% endfor %}
 </div>
-<div class="card" style="margin-top:18px"><div class="ch"><h2>Payment history</h2></div>{% include "ledger/_txn_table.html" with compact=True %}</div>
+<div class="card" style="margin-top:18px"><div class="ch"><h2>Pending</h2><small>Claims not yet credited. They do not reduce the balance.</small></div>
+ <div class="tw"><table><thead><tr><th>Date</th><th>Charge</th><th>Payer</th><th>Reference</th><th class="r">Amount (KES)</th><th>Status</th><th></th></tr></thead><tbody>
+ {% for r in pending %}<tr><td class="mu">{{ r.when|date:"d M, H:i" }}</td><td>{{ r.charge }}</td><td>{{ r.payer }}</td><td class="mono">{{ r.ref }}</td><td class="r amt num">{{ r.amount|intcomma }}</td>
+  <td><span class="st tone-{{ r.tone }}">{{ r.label }}</span>{% if r.note %}<span class="note">{{ r.note }}</span>{% endif %}</td>
+  <td class="r">{% if r.match and is_checker %}{% if r.proposer == me.pk %}<span class="mu">You proposed this</span>{% else %}<form method="post" action="{% url 'approve' r.match %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="sm ok">Approve &amp; post</button></form>{% endif %}{% endif %}</td></tr>
+ {% empty %}<tr><td colspan="7" class="empty">Nothing pending.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card" style="margin-top:18px"><div class="ch"><h2>Posted</h2><small>Credited payments. A reversal adds a new entry; the original stays.</small></div>
+ <div class="tw"><table><thead><tr><th>Date</th><th>Charge</th><th>Payer</th><th>Reference</th><th class="r">Amount (KES)</th><th>Status</th><th></th></tr></thead><tbody>
+ {% for r in posted %}<tr><td class="mu">{{ r.when|date:"d M, H:i" }}</td><td>{{ r.charge }}</td><td>{{ r.payer }}</td><td class="mono">{{ r.ref }}</td><td class="r amt num">{{ r.amount|intcomma }}</td>
+  <td><span class="st tone-{{ r.tone }}">{{ r.label }}</span>{% if r.note %}<span class="note">{{ r.note }}</span>{% endif %}</td>
+  <td class="r">{% if r.alloc and is_checker %}<form method="post" action="{% url 'reverse' r.alloc %}" class="flex" style="justify-content:flex-end">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><input name="reason" placeholder="Reason (required)" style="width:170px;padding:7px 10px"><button class="sm ghost">Reverse</button></form>{% endif %}</td></tr>
+ {% empty %}<tr><td colspan="7" class="empty">No posted payments.</td></tr>{% endfor %}</tbody></table></div></div>
 {% endblock %}
