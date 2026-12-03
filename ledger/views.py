@@ -117,14 +117,15 @@ STATUS = {"posted": ("Posted", "ok"), "awaiting": ("Awaiting approval", "vi"), "
 def person(st):
     if st is None:
         return {"name": "Unassigned", "no": "no declaration", "ini": "?", "hue": 215}
-    return {"name": st.name, "no": st.student_no, "ini": "".join(w[0] for w in st.name.split()[:2]).upper(),
+    return {"pk": st.pk, "name": st.name, "no": st.student_no, "ini": "".join(w[0] for w in st.name.split()[:2]).upper(),
             "hue": (st.pk * 47) % 360}
 
 
-def txn_rows():
+def txn_rows(student=None):
     """One row per declaration plus unclaimed evidence, newest first. Student is its own column."""
     rows = []
-    for d in PaymentDeclaration.objects.select_related("student", "charge", "payer"):
+    decls = PaymentDeclaration.objects.select_related("student", "charge", "payer")
+    for d in decls.filter(student=student) if student else decls:
         key, note = "declared", ""
         m = VerifiedMatch.objects.filter(declaration=d).first()
         if m and m.state == "approved":
@@ -139,7 +140,7 @@ def txn_rows():
         rows.append({"when": d.created_at, "who": person(d.student), "charge": d.charge.label,
                      "payer": d.payer.first_name, "channel": d.channel, "ref": d.provider_ref,
                      "amount": d.amount, "key": key, "label": STATUS[key][0], "tone": STATUS[key][1], "note": note})
-    for ev in PaymentEvidence.objects.filter(state="imported").select_related("source", "batch"):
+    for ev in ([] if student else PaymentEvidence.objects.filter(state="imported").select_related("source", "batch")):
         if not PaymentDeclaration.objects.filter(channel=ev.source.channel, provider_ref=ev.provider_ref).exists():
             rows.append({"when": ev.batch.uploaded_at, "who": person(None), "charge": "-", "payer": "-",
                          "channel": ev.source.channel, "ref": ev.provider_ref, "amount": ev.amount,
@@ -159,6 +160,9 @@ def desk(request):
     decl_ok = PaymentDeclaration.objects.filter(status__in=["matched", "closed"]).count()
     ev_total = PaymentEvidence.objects.count()
     ev_claimed = PaymentEvidence.objects.exclude(state="imported").count()
+    term, studs = s.current_term(), list(Student.objects.all())
+    reg_rate = round(100 * sum(s.registration_status(x, term)["ok"] for x in studs) / len(studs)) if studs else 0
+    card_rate = round(100 * sum(s.exam_card_status(x, term)["ok"] for x in studs) / len(studs)) if studs else 0
     ctx = staff_ctx(request, "desk") | {
         "title": "Dashboard", "posted": posted, "candidate": candidate, "declared": declared, "billed": billed,
         "outstanding": max(billed - posted - candidate - declared, 0),
@@ -169,7 +173,7 @@ def desk(request):
         "pending": VerifiedMatch.objects.filter(state="proposed").count(),
         "match_rate": round(100 * decl_ok / decl_total) if decl_total else 0,
         "claim_rate": round(100 * ev_claimed / ev_total) if ev_total else 0,
-        "rows": txn_rows()[:6],
+        "rows": txn_rows()[:6], "reg_rate": reg_rate, "card_rate": card_rate,
         "feed": [{"who": a.actor.username if a.actor else "system", "what": a.action.replace("_", " "),
                   "detail": a.new or a.reason, "denied": a.outcome == "denied"}
                  for a in AuditEvent.objects.select_related("actor").order_by("-id")[:6]],
@@ -288,16 +292,38 @@ def intake(request):
                       ["Received", "Kind", "By", "Item", "Outcome"], rows, mono=(3,))
 
 
+def student_summary(st, term):
+    """Everything the accounts page and profile need, one student at a time."""
+    charges = []
+    for c in st.charges.select_related("term").order_by("-term__start", "kind"):
+        paid = s.charge_paid(c)
+        charges.append({"id": c.pk, "label": c.label, "term": c.term.name, "kind": c.kind, "billed": c.amount,
+                        "paid": paid, "owed": c.amount - paid, "pct": round(100 * paid / c.amount),
+                        "current": c.term_id == term.pk})
+    billed, paid = sum(c["billed"] for c in charges), sum(c["paid"] for c in charges)
+    reg, card = s.registration_status(st, term), s.exam_card_status(st, term)
+    pending = PaymentDeclaration.objects.filter(student=st, status__in=["submitted", "matched"])
+    return {"st": st, "who": person(st), "charges": charges, "billed": billed, "paid": paid, "owed": billed - paid,
+            "pct": round(100 * paid / billed) if billed else 0, "reg": reg, "card": card,
+            "pending": money(pending), "pending_n": pending.count(), "threshold": term.registration_threshold_pct}
+
+
 @role("accountant", "checker", "admin")
 def reports(request):
-    rows = []
-    for c in Charge.objects.select_related("student", "term").order_by("student__student_no", "-term__start"):
-        paid = s.charge_paid(c)
-        cand = money(VerifiedMatch.objects.filter(state="proposed", declaration__charge=c), "declaration__amount")
-        decl = money(PaymentDeclaration.objects.filter(charge=c, status="submitted"))
-        rows.append((c.student.name, c.student.student_no, f"{c.label} · {c.term.name}", f"{c.amount:,}",
-                     f"{decl:,}", f"{cand:,}", f"{paid:,}", f"{c.amount - paid:,}"))
-    return table_page(request, "reports", "Student accounts",
-                      "Declared and candidate amounts are shown apart from posted. Only posted reduces a balance.",
-                      ["Student", "Student no.", "Charge", "Due (KES)", "Declared", "Candidate", "Posted", "Balance"],
-                      rows, mono=(1, 3, 4, 5, 6, 7))
+    term = s.current_term()
+    rows = [student_summary(st, term) for st in Student.objects.order_by("student_no")]
+    summary = {"n": len(rows), "reg": sum(r["reg"]["ok"] for r in rows), "card": sum(r["card"]["ok"] for r in rows),
+               "owed": sum(r["owed"] for r in rows)}
+    return render(request, "ledger/accounts.html", staff_ctx(request, "reports") | {
+        "title": "Student accounts", "term": term, "rows": rows, "summary": summary,
+        "blurb": "One row per student. Pick a charge to see just that balance. Only posted payments count."})
+
+
+@role("accountant", "checker", "admin")
+def student_view(request, pk):
+    st = get_object_or_404(Student, pk=pk)
+    sm = student_summary(st, s.current_term())
+    payers = PayerAccess.objects.filter(student=st, status="approved").select_related("user")
+    return render(request, "ledger/student.html", staff_ctx(request, "reports") | {
+        "title": st.name, "blurb": f"{st.student_no} · {st.programme_name} · Year {st.year}", "sm": sm,
+        "payers": payers, "rows": txn_rows(student=st), "term": s.current_term()})

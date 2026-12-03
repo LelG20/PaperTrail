@@ -30,9 +30,19 @@ class Term(models.Model):
         return self.name
 
 
+# Synthetic programme codes for the demo; replace with the real list once Finance supplies it.
+PROGRAMMES = {"BSIT": "BSc Information Technology", "BBIT": "BSc Business Information Technology"}
+
+
 class Student(models.Model):
     student_no = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=100)
+    programme = models.CharField(max_length=8, default="BSIT")
+    year = models.PositiveSmallIntegerField(default=1)
+
+    @property
+    def programme_name(self):
+        return PROGRAMMES.get(self.programme, self.programme)
 
     def __str__(self):
         return f"{self.name} ({self.student_no})"

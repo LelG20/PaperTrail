@@ -45,6 +45,28 @@ def charge_balance(charge):
     return charge.amount - charge_paid(charge)
 
 
+def current_term():
+    # shortcut: the latest-starting term counts as current; add an explicit flag if terms ever overlap.
+    from .models import Term
+    return Term.objects.order_by("-start").first()
+
+
+def registration_status(student, term):
+    """Unit-registration gate. ASSUMPTION pending Finance: threshold% of the term's full tuition, posted only."""
+    t = Charge.objects.filter(student=student, term=term, kind=Charge.TUITION).first()
+    if not t:
+        return {"applicable": False, "ok": False, "need": 0, "short": 0}
+    need = t.amount * term.registration_threshold_pct // 100
+    return {"applicable": True, "ok": charge_paid(t) >= need, "need": need, "short": max(0, need - charge_paid(t))}
+
+
+def exam_card_status(student, term):
+    """Exam-card gate. ASSUMPTION pending Finance: current tuition plus every earlier-term charge must be cleared."""
+    arrears = sum(charge_balance(c) for c in student.charges.all()
+                  if c.term_id != term.pk or c.kind == Charge.TUITION)
+    return {"ok": arrears == 0, "arrears": arrears}
+
+
 @dataclass
 class Option:
     purpose: str

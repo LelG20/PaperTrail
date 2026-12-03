@@ -1,0 +1,43 @@
+{% extends "ledger/base.html" %}{% load humanize %}
+{% block content %}
+<style>[hidden]{display:none!important}.pbar{position:relative;height:8px;border-radius:99px;background:var(--mubg);min-width:110px}#t .who{min-width:0}#t td,#t th{padding-left:10px;padding-right:10px}.pbar i{display:block;height:100%;border-radius:99px;background:var(--brand)}.pbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}.cs{padding:7px 8px;font-size:12.5px;min-width:0;width:150px}</style>
+<div class="grid g4">
+ <div class="card kpi"><div class="l">Students</div><div class="v num">{{ summary.n }}</div><div class="f">{{ term.name }}</div></div>
+ <div class="card kpi"><div class="l">Eligible to register</div><div class="v num">{{ summary.reg }}<small>/ {{ summary.n }}</small></div><div class="f">posted ≥ {{ term.registration_threshold_pct }}% of full tuition</div></div>
+ <div class="card kpi"><div class="l">Exam card cleared</div><div class="v num">{{ summary.card }}<small>/ {{ summary.n }}</small></div><div class="f">no arrears, tuition paid</div></div>
+ <div class="card kpi"><div class="l">Outstanding</div><div class="v num"><small>KES</small>{{ summary.owed|intcomma }}</div><div class="f">posted payments only</div></div>
+</div>
+<div class="card" style="margin-top:18px">
+ <div class="flex" style="margin-bottom:14px"><input id="q" placeholder="Search name or number…" style="max-width:280px">
+  <div class="tabs sp" style="margin:0" id="f">
+   <a href="#" data-f="all" class="on">All</a><a href="#" data-f="reg">Eligible to register</a><a href="#" data-f="noreg">Not yet eligible</a><a href="#" data-f="card">Exam card cleared</a><a href="#" data-f="nocard">Exam card blocked</a>
+  </div></div>
+ <div class="tw"><table id="t">
+  <thead><tr><th>Student</th><th>Charge</th><th>Paid of billed (KES)</th><th class="r">Outstanding</th><th>Registration</th><th>Exam card</th><th>Pending</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr data-name="{{ r.who.name|lower }} {{ r.who.no|lower }}" data-reg="{{ r.reg.ok|yesno:'1,0' }}" data-card="{{ r.card.ok|yesno:'1,0' }}" data-th="{{ r.threshold }}" data-tuition="{% for c in r.charges %}{% if c.kind == 'tuition' and c.current %}{{ c.billed }}{% endif %}{% endfor %}">
+   <td><div class="who"><span class="av sm" style="--h:{{ r.who.hue }}">{{ r.who.ini }}</span><div><b><a href="{% url 'student' r.who.pk %}">{{ r.who.name }}</a></b><small>{{ r.who.no }} · {{ r.st.programme }} Year {{ r.st.year }}</small></div></div></td>
+   <td><select class="cs"><option value="all" data-b="{{ r.billed }}" data-p="{{ r.paid }}">All charges ({{ r.charges|length }})</option>{% for c in r.charges %}<option data-b="{{ c.billed }}" data-p="{{ c.paid }}">{{ c.label }} · {{ c.term }}</option>{% endfor %}</select></td>
+   <td><div class="num"><b class="pp">{{ r.paid|intcomma }}</b> <span class="mu">of <span class="bb">{{ r.billed|intcomma }}</span></span></div><div class="pbar"><i class="pi" style="width:{{ r.pct }}%"></i>{% if r.reg.applicable %}<u class="tick" style="left:{{ r.threshold }}%" title="{{ r.threshold }}% registration threshold (assumption pending Finance)"></u>{% endif %}</div></td>
+   <td class="r amt num oo">{{ r.owed|intcomma }}</td>
+   <td>{% if r.reg.ok %}<span class="st tone-ok">Eligible</span>{% elif r.reg.applicable %}<span class="st tone-bad">Short KES {{ r.reg.short|intcomma }}</span>{% else %}<span class="st tone-mu">No tuition</span>{% endif %}</td>
+   <td>{% if r.card.ok %}<span class="st tone-ok">Cleared</span>{% else %}<span class="st tone-warn">Owes {{ r.card.arrears|intcomma }}</span>{% endif %}</td>
+   <td class="mu">{% if r.pending_n %}KES {{ r.pending|intcomma }} <small>({{ r.pending_n }})</small>{% else %}-{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+ <p class="mu" style="font-size:12.5px;margin:12px 0 0">Registration at {{ term.registration_threshold_pct }}% of full tuition and the exam-card rule are assumptions pending Finance confirmation. Pending amounts are claims, not credit.</p>
+</div>
+<script>
+(function(){
+ const rows=[...document.querySelectorAll('#t tbody tr')],fmt=n=>n.toLocaleString('en-US');let flt='all';
+ function show(){const q=document.getElementById('q').value.toLowerCase();rows.forEach(r=>{const d=r.dataset;
+  const ok=(flt=='all'||(flt=='reg'&&d.reg=='1')||(flt=='noreg'&&d.reg=='0')||(flt=='card'&&d.card=='1')||(flt=='nocard'&&d.card=='0'))&&d.name.includes(q);r.hidden=!ok;});}
+ document.getElementById('q').oninput=show;
+ document.querySelectorAll('#f a').forEach(a=>a.onclick=e=>{e.preventDefault();flt=a.dataset.f;document.querySelectorAll('#f a').forEach(x=>x.classList.toggle('on',x==a));show();});
+ rows.forEach(r=>{const sel=r.querySelector('select');sel.onchange=()=>{const o=sel.selectedOptions[0],b=+o.dataset.b,p=+o.dataset.p;
+  r.querySelector('.pp').textContent=fmt(p);r.querySelector('.bb').textContent=fmt(b);r.querySelector('.oo').textContent=fmt(b-p);
+  r.querySelector('.pi').style.width=(b?Math.round(100*p/b):0)+'%';
+  const t=r.querySelector('.tick');if(t)t.hidden=sel.value!=='all'&&!o.textContent.startsWith('Tuition');};});
+})();
+</script>
+{% endblock %}

@@ -4,7 +4,7 @@
  <tbody>
  {% for r in rows %}<tr>
   <td class="mu" style="white-space:nowrap">{{ r.when|date:"d M, H:i" }}</td>
-  <td><div class="who {% if r.who.ini == '?' %}un{% endif %}"><span class="av sm" style="--h:{{ r.who.hue }}">{{ r.who.ini }}</span><div><b>{{ r.who.name }}</b><small>{{ r.who.no }}</small></div></div></td>
+  <td><div class="who {% if r.who.ini == '?' %}un{% endif %}"><span class="av sm" style="--h:{{ r.who.hue }}">{{ r.who.ini }}</span><div><b>{% if r.who.pk and not compact %}<a href="{% url 'student' r.who.pk %}">{{ r.who.name }}</a>{% else %}{{ r.who.name }}{% endif %}</b><small>{{ r.who.no }}</small></div></div></td>
   <td>{{ r.charge }}</td>
   {% if not compact %}<td>{{ r.payer }}</td>
   <td><span class="ch-ico">{% if r.channel == 'mpesa' %}M-Pesa{% else %}Bank{% endif %}</span></td>{% endif %}

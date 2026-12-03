@@ -22,4 +22,5 @@ urlpatterns = [
     path("desk/audit/", v.audit_view, name="audit"),
     path("desk/intake/", v.intake, name="intake"),
     path("desk/reports/", v.reports, name="reports"),
+    path("desk/students/<int:pk>/", v.student_view, name="student"),
 ]

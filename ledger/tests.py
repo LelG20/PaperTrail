@@ -184,3 +184,22 @@ class RoleAccess(Base):
         self.assertContains(r, "Not available for your role", status_code=403)
         self.assertNotContains(self.client.get("/desk/matches/"), "Import evidence")
         self.assertTrue(AuditEvent.objects.filter(outcome="denied", action="access").exists())
+
+
+class Standing(Base):
+    def test_registration_and_exam_card_follow_posted_credit_only(self):
+        self.assertFalse(s.registration_status(self.stu, self.term)["ok"])
+        self.declare("QJK4ABC123", 40000)  # declared only: no effect
+        self.assertFalse(s.registration_status(self.stu, self.term)["ok"])
+        d = self.declare("QJK4ABC124", 40000)
+        s.import_statement(self.acc, self.src, "a.csv", self.csv(("QJK4ABC124", 40000)))
+        s.propose_matches(self.acc)
+        s.approve_match(self.chk, d.verifiedmatch)
+        self.assertTrue(s.registration_status(self.stu, self.term)["ok"])  # 40% of 100,000
+        self.assertEqual(s.exam_card_status(self.stu, self.term)["arrears"], 60000)  # current-term trip is not an exam-card gate
+
+    def test_accounts_page_one_row_per_student_and_detail_page(self):
+        self.client.force_login(self.acc)
+        r = self.client.get("/desk/reports/")
+        self.assertEqual(r.content.decode().count("data-name="), 2)
+        self.assertEqual(self.client.get(f"/desk/students/{self.stu.pk}/").status_code, 200)

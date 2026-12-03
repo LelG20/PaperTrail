@@ -1,0 +1,26 @@
+{% extends "ledger/base.html" %}{% load humanize %}
+{% block actions %}<a class="btn ghost" href="{% url 'reports' %}">← All students</a>{% endblock %}
+{% block content %}
+<div class="grid g4">
+ <div class="card kpi"><div class="l">Billed</div><div class="v num"><small>KES</small>{{ sm.billed|intcomma }}</div></div>
+ <div class="card kpi"><div class="l">Paid (posted)</div><div class="v num"><small>KES</small>{{ sm.paid|intcomma }}</div><div class="f">{{ sm.pct }}% of billed</div></div>
+ <div class="card kpi"><div class="l">Outstanding</div><div class="v num"><small>KES</small>{{ sm.owed|intcomma }}</div></div>
+ <div class="card kpi"><div class="l">Pending claims</div><div class="v num"><small>KES</small>{{ sm.pending|intcomma }}</div><div class="f">{{ sm.pending_n }} not yet credited</div></div>
+</div>
+<div class="grid g2" style="margin-top:18px;align-items:start">
+ <div class="card"><div class="ch"><h2>Standing for {{ term.name }}</h2></div>
+  <div class="steps">
+   <div class="stp"><i>{% if sm.reg.ok %}✓{% else %}!{% endif %}</i><span><b>Unit registration: {% if sm.reg.ok %}eligible{% elif sm.reg.applicable %}not yet eligible{% else %}no tuition charged{% endif %}</b><small>Needs {{ sm.threshold }}% of full tuition posted (KES {{ sm.reg.need|intcomma }}).{% if sm.reg.short %} Short by KES {{ sm.reg.short|intcomma }}.{% endif %}</small></span></div>
+   <div class="stp"><i>{% if sm.card.ok %}✓{% else %}!{% endif %}</i><span><b>Exam card: {% if sm.card.ok %}cleared{% else %}blocked{% endif %}</b><small>Current tuition and earlier-term charges must be fully paid.{% if sm.card.arrears %} Owes KES {{ sm.card.arrears|intcomma }}.{% endif %}</small></span></div>
+  </div>
+  <p class="mu" style="font-size:12px;margin:10px 0 0">Both rules are assumptions pending Finance confirmation.</p>
+ </div>
+ <div class="card"><div class="ch"><h2>Linked payers</h2></div>
+  {% for a in payers %}<div class="it" style="padding:6px 0"><b>{{ a.user.first_name }}</b> <span class="mu">@{{ a.user.username }}</span></div>{% empty %}<div class="empty">No approved payers.</div>{% endfor %}
+ </div>
+</div>
+<div class="card" style="margin-top:18px"><div class="ch"><h2>Charges</h2></div>
+ {% for c in sm.charges %}<div class="meter"><div class="m"><span>{{ c.label }} · {{ c.term }}</span><b class="num">{{ c.paid|intcomma }} / {{ c.billed|intcomma }}</b></div><div class="track"><i style="width:{{ c.pct }}%"></i></div></div>{% endfor %}
+</div>
+<div class="card" style="margin-top:18px"><div class="ch"><h2>Payment history</h2></div>{% include "ledger/_txn_table.html" with compact=True %}</div>
+{% endblock %}
