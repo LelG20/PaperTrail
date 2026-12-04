@@ -1,0 +1,39 @@
+Found 29 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+    Running deferred SQL...
+System check identified no issues (0 silenced).
+test_anonymous_user_redirected_to_login (ledger.tests.AccessControl.test_anonymous_user_redirected_to_login) ... ok
+test_get_cannot_change_money (ledger.tests.AccessControl.test_get_cannot_change_money) ... ok
+test_payer_cannot_open_staff_pages (ledger.tests.AccessControl.test_payer_cannot_open_staff_pages) ... ok
+test_mismatch_is_corrected_traceably_then_posts (ledger.tests.Anomalies.test_mismatch_is_corrected_traceably_then_posts) ... ok
+test_open_redirect_is_ignored (ledger.tests.Anomalies.test_open_redirect_is_ignored) ... ok
+test_reversal_from_student_page_and_pending_posted_split (ledger.tests.Anomalies.test_reversal_from_student_page_and_pending_posted_split) ... ok
+test_balance_and_reversal (ledger.tests.Balances.test_balance_and_reversal) ... ok
+test_registration_option_only_until_threshold (ledger.tests.Balances.test_registration_option_only_until_threshold) ... ok
+test_trip_does_not_touch_tuition (ledger.tests.Balances.test_trip_does_not_touch_tuition) ... ok
+test_bad_inputs_rejected_and_logged (ledger.tests.Declarations.test_bad_inputs_rejected_and_logged) ... ok
+test_duplicate_reference_rejected (ledger.tests.Declarations.test_duplicate_reference_rejected) ... ok
+test_expired_reference_rejected (ledger.tests.Declarations.test_expired_reference_rejected) ... ok
+test_foreign_charge_rejected (ledger.tests.Declarations.test_foreign_charge_rejected) ... ok
+test_unlinked_payer_refused_and_audited (ledger.tests.Declarations.test_unlinked_payer_refused_and_audited) ... ok
+test_one_bad_row_rejects_whole_file (ledger.tests.Imports.test_one_bad_row_rejects_whole_file) ... ok
+test_overlapping_line_in_new_file_skipped_and_logged (ledger.tests.Imports.test_overlapping_line_in_new_file_skipped_and_logged) ... ok
+test_payer_cannot_import (ledger.tests.Imports.test_payer_cannot_import) ... ok
+test_same_file_twice_rejected_no_extra_credit (ledger.tests.Imports.test_same_file_twice_rejected_no_extra_credit) ... ok
+test_amount_mismatch_held_not_posted (ledger.tests.Matching.test_amount_mismatch_held_not_posted) ... ok
+test_match_proposed_without_credit (ledger.tests.Matching.test_match_proposed_without_credit) ... ok
+test_overpayment_goes_to_exception (ledger.tests.Matching.test_overpayment_goes_to_exception) ... ok
+test_proposer_cannot_approve_and_admin_cannot (ledger.tests.Matching.test_proposer_cannot_approve_and_admin_cannot) ... ok
+test_second_approval_refused (ledger.tests.Matching.test_second_approval_refused) ... ok
+test_unclaimed_evidence_gets_case_no_student (ledger.tests.Matching.test_unclaimed_evidence_gets_case_no_student) ... ok
+test_allocation_cannot_be_edited_or_deleted (ledger.tests.ModelGuards.test_allocation_cannot_be_edited_or_deleted) ... ok
+test_second_credit_for_same_evidence_rejected (ledger.tests.ModelGuards.test_second_credit_for_same_evidence_rejected) ... ok
+test_checker_gets_friendly_403_on_import_and_nav_hides_it (ledger.tests.RoleAccess.test_checker_gets_friendly_403_on_import_and_nav_hides_it) ... ok
+test_accounts_page_one_row_per_student_and_detail_page (ledger.tests.Standing.test_accounts_page_one_row_per_student_and_detail_page) ... ok
+test_registration_and_exam_card_follow_posted_credit_only (ledger.tests.Standing.test_registration_and_exam_card_follow_posted_credit_only) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 16.252s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
