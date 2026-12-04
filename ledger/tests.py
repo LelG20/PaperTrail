@@ -235,3 +235,23 @@ class Anomalies(Base):
         self.client.force_login(self.chk)
         r = self.client.post(f"/desk/allocations/{a.pk}/reverse/", {"reason": "x", "next": "//evil.example"})
         self.assertEqual(r["Location"], "/desk/matches/")
+
+
+class AccessControl(Base):
+    def test_anonymous_user_redirected_to_login(self):
+        for url in ("/desk/", "/desk/reports/", f"/desk/students/{self.stu.pk}/", "/pay/"):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 302)
+            self.assertIn("/login/", r["Location"])
+
+    def test_payer_cannot_open_staff_pages(self):
+        self.client.force_login(self.payer)
+        for url in ("/desk/", "/desk/reports/", f"/desk/students/{self.stu.pk}/", "/desk/audit/"):
+            self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_get_cannot_change_money(self):
+        self.post("QJK4ABC300", 1000)
+        a = ChargeAllocation.objects.get()
+        self.client.force_login(self.chk)
+        self.assertEqual(self.client.get(f"/desk/allocations/{a.pk}/reverse/").status_code, 405)
+        self.assertEqual(s.charge_paid(self.tuition), 1000)
