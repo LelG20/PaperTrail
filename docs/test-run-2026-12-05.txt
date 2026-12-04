@@ -1,0 +1,68 @@
+Found 31 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Operations to perform:
+  Synchronize unmigrated apps: humanize, messages, staticfiles
+  Apply all migrations: admin, auth, contenttypes, ledger, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying ledger.0001_initial... OK
+  Applying ledger.0002_student_programme_student_year... OK
+  Applying ledger.0003_alter_term_registration_threshold_pct... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_anonymous_user_redirected_to_login (ledger.tests.AccessControl.test_anonymous_user_redirected_to_login) ... ok
+test_get_cannot_change_money (ledger.tests.AccessControl.test_get_cannot_change_money) ... ok
+test_payer_cannot_open_staff_pages (ledger.tests.AccessControl.test_payer_cannot_open_staff_pages) ... ok
+test_mismatch_is_corrected_traceably_then_posts (ledger.tests.Anomalies.test_mismatch_is_corrected_traceably_then_posts) ... ok
+test_open_redirect_is_ignored (ledger.tests.Anomalies.test_open_redirect_is_ignored) ... ok
+test_reversal_from_student_page_and_pending_posted_split (ledger.tests.Anomalies.test_reversal_from_student_page_and_pending_posted_split) ... ok
+test_balance_and_reversal (ledger.tests.Balances.test_balance_and_reversal) ... ok
+test_registration_option_only_until_threshold (ledger.tests.Balances.test_registration_option_only_until_threshold) ... ok
+test_trip_does_not_touch_tuition (ledger.tests.Balances.test_trip_does_not_touch_tuition) ... ok
+test_bad_inputs_rejected_and_logged (ledger.tests.Declarations.test_bad_inputs_rejected_and_logged) ... ok
+test_duplicate_reference_rejected (ledger.tests.Declarations.test_duplicate_reference_rejected) ... ok
+test_expired_reference_rejected (ledger.tests.Declarations.test_expired_reference_rejected) ... ok
+test_foreign_charge_rejected (ledger.tests.Declarations.test_foreign_charge_rejected) ... ok
+test_unlinked_payer_refused_and_audited (ledger.tests.Declarations.test_unlinked_payer_refused_and_audited) ... ok
+test_valid_reference_accepted_and_garbage_refused (ledger.tests.Declarations.test_valid_reference_accepted_and_garbage_refused) ... ok
+test_one_bad_row_rejects_whole_file (ledger.tests.Imports.test_one_bad_row_rejects_whole_file) ... ok
+test_overlapping_line_in_new_file_skipped_and_logged (ledger.tests.Imports.test_overlapping_line_in_new_file_skipped_and_logged) ... ok
+test_payer_cannot_import (ledger.tests.Imports.test_payer_cannot_import) ... ok
+test_same_file_twice_rejected_no_extra_credit (ledger.tests.Imports.test_same_file_twice_rejected_no_extra_credit) ... ok
+test_amount_mismatch_held_not_posted (ledger.tests.Matching.test_amount_mismatch_held_not_posted) ... ok
+test_match_proposed_without_credit (ledger.tests.Matching.test_match_proposed_without_credit) ... ok
+test_overpayment_goes_to_exception (ledger.tests.Matching.test_overpayment_goes_to_exception) ... ok
+test_proposer_cannot_approve_and_admin_cannot (ledger.tests.Matching.test_proposer_cannot_approve_and_admin_cannot) ... ok
+test_second_approval_refused (ledger.tests.Matching.test_second_approval_refused) ... ok
+test_statement_before_declaration_matches_and_closes_unclaimed_case (ledger.tests.Matching.test_statement_before_declaration_matches_and_closes_unclaimed_case) ... ok
+test_unclaimed_evidence_gets_case_no_student (ledger.tests.Matching.test_unclaimed_evidence_gets_case_no_student) ... ok
+test_allocation_cannot_be_edited_or_deleted (ledger.tests.ModelGuards.test_allocation_cannot_be_edited_or_deleted) ... ok
+test_second_credit_for_same_evidence_rejected (ledger.tests.ModelGuards.test_second_credit_for_same_evidence_rejected) ... ok
+test_checker_gets_friendly_403_on_import_and_nav_hides_it (ledger.tests.RoleAccess.test_checker_gets_friendly_403_on_import_and_nav_hides_it) ... ok
+test_accounts_page_one_row_per_student_and_detail_page (ledger.tests.Standing.test_accounts_page_one_row_per_student_and_detail_page) ... ok
+test_registration_and_exam_card_follow_posted_credit_only (ledger.tests.Standing.test_registration_and_exam_card_follow_posted_credit_only) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 16.560s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
