@@ -1,0 +1,21 @@
+digraph states {
+  graph [rankdir=LR, fontname="DejaVu Sans", fontsize=11, nodesep=0.3, ranksep=0.7, pad=0.3, bgcolor="white"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#F2F4F8", color="#4A5568"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4A5568"];
+  subgraph cluster_x { label="Exception case"; style=rounded; color="#9AA5B1";
+    xs [shape=point, width=0.12]; x_open [label="open", fillcolor="#FDECEC"]; x_res [label="resolved", fillcolor="#E3F5EC"];
+    xs -> x_open [label="mismatch, overpayment\nor unclaimed evidence"]; x_open -> x_res [label="note + decision, or\nlater declaration claims it"]; }
+  subgraph cluster_a { label="Charge allocation (append-only)"; style=rounded; color="#9AA5B1";
+    as [shape=point, width=0.12]; a_cr [label="credit (active)", fillcolor="#E3F5EC"]; a_rv [label="credit + reversal row\n(both kept)", fillcolor="#FDECEC"];
+    as -> a_cr [label="match approved"]; a_cr -> a_rv [label="checker reverses\nwith reason"]; }
+  subgraph cluster_m { label="Verified match"; style=rounded; color="#9AA5B1";
+    ms [shape=point, width=0.12]; m_pro [label="proposed"]; m_app [label="approved", fillcolor="#E3F5EC"];
+    ms -> m_pro [label="accountant runs matching"]; m_pro -> m_app [label="different checker approves"]; }
+  subgraph cluster_e { label="Payment evidence (statement line)"; style=rounded; color="#9AA5B1";
+    es [shape=point, width=0.12]; e_imp [label="imported"]; e_cla [label="claimed"]; e_pos [label="posted", fillcolor="#E3F5EC"];
+    es -> e_imp [label="statement imported"]; e_imp -> e_cla [label="match proposed"]; e_cla -> e_pos [label="checker approves"]; }
+  subgraph cluster_d { label="Payment declaration"; style=rounded; color="#9AA5B1";
+    ds [shape=point, width=0.12]; d_sub [label="submitted"]; d_mat [label="matched"]; d_clo [label="closed", fillcolor="#E3F5EC"];
+    ds -> d_sub [label="payer declares"]; d_sub -> d_mat [label="match proposed"]; d_mat -> d_clo [label="checker approves"];
+    d_sub -> d_sub [label="mismatch corrected\n(amount := evidence)"]; }
+}

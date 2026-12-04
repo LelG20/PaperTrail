@@ -1,0 +1,30 @@
+digraph usecase {
+  graph [rankdir=LR, fontname="DejaVu Sans", fontsize=11, nodesep=0.22, ranksep=0.9, pad=0.3, bgcolor="white", newrank=true];
+  node  [fontname="DejaVu Sans", fontsize=10.5];
+  edge  [color="#4A5568", arrowhead=none];
+
+  payer [label="«actor»\nPayer", shape=box, style="rounded", color="#4A5568"];
+  acc   [label="«actor»\nAccountant", shape=box, style="rounded", color="#4A5568"];
+  chk   [label="«actor»\nChecker", shape=box, style="rounded", color="#4A5568"];
+  adm   [label="«actor»\nAdministrator", shape=box, style="rounded", color="#4A5568"];
+  subgraph cluster_sys {
+    label="PaperTrail"; labeljust=l; fontsize=13; style="rounded"; color="#2F5BFF"; penwidth=1.6;
+    node [shape=ellipse, style=filled, fillcolor="#F2F4F8", color="#4A5568"];
+    u1 [label="View linked students'\nposted balances"];
+    u2 [label="Choose what to pay\n(registration deposit,\nclear fees, other charge)"];
+    u3 [label="Declare a payment"];
+    u4 [label="Import statement CSV"];
+    u5 [label="Run matching"];
+    u6 [label="Resolve review case\n(use evidence amount, or close)"];
+    u7 [label="View student accounts\nand profiles"];
+    u8 [label="Approve and post\na proposed match"];
+    u9 [label="Reverse a posting\nwith a reason"];
+    u10 [label="View audit log\nand source log"];
+    u11 [label="Manage users and roles"];
+  }
+  payer -> {u1 u2 u3};
+  acc -> {u4 u5 u6 u7 u10};
+  chk -> {u6 u7 u8 u9 u10};
+  adm -> {u10 u11};
+  u3 -> u2 [constraint=false, style=dashed, arrowhead=open, label="«include»", fontsize=9, fontname="DejaVu Sans"];
+}

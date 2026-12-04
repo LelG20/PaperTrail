@@ -1,0 +1,25 @@
+digraph context {
+  graph [rankdir=LR, fontname="DejaVu Sans", fontsize=11, nodesep=0.5, ranksep=1.2, pad=0.3, bgcolor="white"];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="filled", fillcolor="#F2F4F8", color="#4A5568", penwidth=1.2];
+  edge  [fontname="DejaVu Sans", fontsize=9.5, color="#4A5568", fontcolor="#2D3748"];
+
+  payer [label="Payer\n(parent, guardian,\nsponsor or student)"];
+  prov  [label="Payment providers\n(M-Pesa Paybill, bank)", style="filled,dashed", fillcolor="white"];
+  acc   [label="Accountant / Bursar"];
+  chk   [label="Checker\n(second approver)"];
+  adm   [label="Administrator"];
+  erp   [label="Official AIU Finance\nsystem (ERP)\nauthoritative ledger", style="filled,dashed", fillcolor="white", color="#9AA5B1", fontcolor="#718096"];
+
+  pt [label="PaperTrail\nreconciliation prototype\n(synthetic data)", shape=ellipse, fillcolor="#E3EAFD", color="#2F5BFF", penwidth=2, fontsize=13];
+
+  payer -> pt [label="declaration: student, charge,\nchannel, transaction code, amount"];
+  pt -> payer [label="own linked students:\nposted balances and statuses"];
+  prov -> acc [label="statement export\n(downloaded outside PaperTrail)", style=dashed];
+  acc -> pt [label="statement CSV files,\nrun matching, case decisions"];
+  pt -> acc [label="proposed matches,\nreview queue, reports"];
+  chk -> pt [label="approve posting,\nreverse with reason"];
+  pt -> chk [label="matches awaiting approval"];
+  pt -> adm [label="audit log and\nsource log (read-only)"];
+  adm -> pt [label="user accounts and roles"];
+  erp -> pt [label="no connection\n(future, needs authorisation)", style=dotted, color="#9AA5B1", fontcolor="#718096", arrowhead=none];
+}

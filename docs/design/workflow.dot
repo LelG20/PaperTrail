@@ -1,0 +1,61 @@
+digraph workflow {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, pad=0.3, bgcolor="white", compound=true];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#F2F4F8", color="#4A5568"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4A5568"];
+  start [shape=circle, label="", width=0.22, style=filled, fillcolor="#2D3748"];
+
+  subgraph cluster_payer { label="Payer"; style="rounded,dashed"; color="#9AA5B1"; fontsize=11;
+    d1 [label="Declare payment\n(student, charge, channel,\ntransaction code, amount)"]; }
+  v1 [shape=diamond, label="Valid?\n(linked payer, own charge,\nformat, code not reused,\nreference not expired)", fillcolor="white", style=filled];
+  rej [label="Refuse with reason;\nlog in source log", fillcolor="#FDECEC"];
+  sub [label="Declaration: SUBMITTED\n(no balance change)", fillcolor="#FFF6DD"];
+
+  subgraph cluster_acc { label="Accountant (maker)"; style="rounded,dashed"; color="#9AA5B1"; fontsize=11;
+    imp [label="Import statement CSV\n(M-Pesa or bank source)"];
+    run [label="Run matching"]; }
+  v2 [shape=diamond, label="Same file\nalready imported?", fillcolor="white", style=filled];
+  v3 [shape=diamond, label="Every row\nvalid?", fillcolor="white", style=filled];
+  rejf [label="Reject whole file;\nnothing stored; logged", fillcolor="#FDECEC"];
+  ev [label="Evidence: IMPORTED\n(duplicate codes skipped, logged)", fillcolor="#FFF6DD"];
+
+  m1 [shape=diamond, label="Evidence with same\nchannel + code?", fillcolor="white", style=filled];
+  wait [label="Keep waiting\nfor evidence"];
+  m2 [shape=diamond, label="Amounts\nequal?", fillcolor="white", style=filled];
+  m3 [shape=diamond, label="Within charge\nbalance?", fillcolor="white", style=filled];
+  prop [label="Match PROPOSED\n(still no credit)", fillcolor="#EDE9FE"];
+  cmis [label="Case: amount mismatch", fillcolor="#FDECEC"];
+  cover [label="Case: overpayment", fillcolor="#FDECEC"];
+  cunc [label="Case: unclaimed evidence\n(no student attributed)", fillcolor="#FDECEC"];
+
+  subgraph cluster_chk { label="Checker (different person)"; style="rounded,dashed"; color="#9AA5B1"; fontsize=11;
+    appr [label="Approve and post"];
+    rev  [label="Reverse with reason"]; }
+  post [label="Credit POSTED to charge\n(one credit per evidence line)\nbalance, registration and\nexam-card status update", fillcolor="#E3F5EC"];
+  comp [label="Compensating reversal entry;\noriginal kept; audited", fillcolor="#E3F5EC"];
+  res  [label="Resolve case with note:\nuse evidence amount (logged old/new)\nor close (no money effect)", fillcolor="#FFF6DD"];
+
+  start -> d1 -> v1;
+  v1 -> rej [label="no"];
+  v1 -> sub [label="yes"];
+  imp -> v2;
+  v2 -> rejf [label="yes"];
+  v2 -> v3 [label="no"];
+  v3 -> rejf [label="no"];
+  v3 -> ev [label="yes"];
+  sub -> run [style=dashed, arrowhead=none];
+  ev -> run [style=dashed, arrowhead=none];
+  run -> m1;
+  m1 -> wait [label="no"];
+  m1 -> m2 [label="yes"];
+  m2 -> cmis [label="no"];
+  m2 -> m3 [label="yes"];
+  m3 -> cover [label="no"];
+  m3 -> prop [label="yes"];
+  run -> cunc [label="evidence nobody\ndeclared", style=dashed];
+  prop -> appr;
+  appr -> post [label="approver ≠ proposer"];
+  post -> rev [style=dashed, label="if wrong"];
+  rev -> comp;
+  {cmis cover cunc} -> res;
+  res -> run [label="after correction", style=dashed, constraint=false];
+}
