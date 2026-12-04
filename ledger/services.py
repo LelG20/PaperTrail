@@ -52,7 +52,7 @@ def current_term():
 
 
 def registration_status(student, term):
-    """Unit-registration gate. ASSUMPTION pending Finance: threshold% of the term's full tuition, posted only."""
+    """Unit-registration gate: threshold% (60% per AIU proforma) of the term's full tuition, posted credit only."""
     t = Charge.objects.filter(student=student, term=term, kind=Charge.TUITION).first()
     if not t:
         return {"applicable": False, "ok": False, "need": 0, "short": 0}
@@ -84,7 +84,7 @@ def payment_options(student, term):
         need = max(0, tuition.amount * term.registration_threshold_pct // 100 - paid)
         if need > 0:
             opts.append(Option("registration_deposit", tuition,
-                               f"Registration deposit ({term.registration_threshold_pct}%)", need))
+                               f"Registration minimum ({term.registration_threshold_pct}%)", need))
         if bal > 0:
             opts.append(Option("clear_fees", tuition, "Clear fees (full balance)", bal))
     for c in Charge.objects.filter(student=student).exclude(kind=Charge.TUITION, term=term):

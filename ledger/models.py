@@ -22,8 +22,8 @@ class Term(models.Model):
     name = models.CharField(max_length=60, unique=True)
     start = models.DateField()
     end = models.DateField()
-    # Assumption pending Finance confirmation; applies to full tuition only.
-    registration_threshold_pct = models.PositiveSmallIntegerField(default=40)
+    # AIU fee proforma (S1/SEPT/26): "Expected Minimum Semester Payment (60%)" of full semester fees.
+    registration_threshold_pct = models.PositiveSmallIntegerField(default=60)
     reference_validity_days = models.PositiveSmallIntegerField(default=120)
 
     def __str__(self):

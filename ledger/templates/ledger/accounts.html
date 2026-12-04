@@ -18,14 +18,14 @@
   {% for r in rows %}<tr data-name="{{ r.who.name|lower }} {{ r.who.no|lower }}" data-reg="{{ r.reg.ok|yesno:'1,0' }}" data-card="{{ r.card.ok|yesno:'1,0' }}" data-th="{{ r.threshold }}" data-tuition="{% for c in r.charges %}{% if c.kind == 'tuition' and c.current %}{{ c.billed }}{% endif %}{% endfor %}">
    <td><div class="who"><span class="av sm" style="--h:{{ r.who.hue }}">{{ r.who.ini }}</span><div><b><a href="{% url 'student' r.who.pk %}">{{ r.who.name }}</a></b><small>{{ r.who.no }} · {{ r.st.programme }} Year {{ r.st.year }}</small></div></div></td>
    <td><select class="cs"><option value="all" data-b="{{ r.billed }}" data-p="{{ r.paid }}">All charges ({{ r.charges|length }})</option>{% for c in r.charges %}<option data-b="{{ c.billed }}" data-p="{{ c.paid }}">{{ c.label }} · {{ c.term }}</option>{% endfor %}</select></td>
-   <td><div class="num"><b class="pp">{{ r.paid|intcomma }}</b> <span class="mu">of <span class="bb">{{ r.billed|intcomma }}</span></span></div><div class="pbar"><i class="pi" style="width:{{ r.pct }}%"></i>{% if r.reg.applicable %}<u class="tick" style="left:{{ r.threshold }}%" title="{{ r.threshold }}% registration threshold (assumption pending Finance)"></u>{% endif %}</div></td>
+   <td><div class="num"><b class="pp">{{ r.paid|intcomma }}</b> <span class="mu">of <span class="bb">{{ r.billed|intcomma }}</span></span></div><div class="pbar"><i class="pi" style="width:{{ r.pct }}%"></i>{% if r.reg.applicable %}<u class="tick" style="left:{{ r.threshold }}%" title="{{ r.threshold }}% registration minimum (AIU fee proforma)"></u>{% endif %}</div></td>
    <td class="r amt num oo">{{ r.owed|intcomma }}</td>
    <td>{% if r.reg.ok %}<span class="st tone-ok">Eligible</span>{% elif r.reg.applicable %}<span class="st tone-bad">Short KES {{ r.reg.short|intcomma }}</span>{% else %}<span class="st tone-mu">No tuition</span>{% endif %}</td>
    <td>{% if r.card.ok %}<span class="st tone-ok">Cleared</span>{% else %}<span class="st tone-warn">Owes {{ r.card.arrears|intcomma }}</span>{% endif %}</td>
    <td class="mu">{% if r.pending_n %}KES {{ r.pending|intcomma }} <small>({{ r.pending_n }})</small>{% else %}-{% endif %}</td>
   </tr>{% endfor %}
   </tbody></table></div>
- <p class="mu" style="font-size:12.5px;margin:12px 0 0">Registration at {{ term.registration_threshold_pct }}% of full tuition and the exam-card rule are assumptions pending Finance confirmation. Pending amounts are claims, not credit.</p>
+ <p class="mu" style="font-size:12.5px;margin:12px 0 0">Registration minimum of {{ term.registration_threshold_pct }}% of semester fees follows the AIU fee proforma invoice; the exam-card rule is an assumption pending Finance confirmation. Pending amounts are claims, not credit.</p>
 </div>
 <script>
 (function(){

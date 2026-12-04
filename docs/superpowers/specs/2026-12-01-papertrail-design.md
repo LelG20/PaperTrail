@@ -21,7 +21,7 @@ Android SMS capture, cash, cheques, live APIs, RPSK, hosting, outgoing-payments 
 Rows are never edited once posted; corrections are new rows pointing at the original. Balances are computed: `charge.amount − Σ(allocations) + Σ(reversals)`. Rejected: mutable balances (loses history), double-entry/event sourcing (out of scope). Payer sees one line per charge with installments collapsible.
 
 ## Data model (Django models)
-- **Term** (name, start, end, `registration_threshold_pct` default 40 — an *assumption* pending Finance, applied to the term's full tuition charge only; `reference_validity_days` default 120, editable). **Student** (student_no unique, name). **Charge** (student, term, type, amount, due).
+- **Term** (name, start, end, `registration_threshold_pct` default 60 — from the AIU fee proforma invoice (S1/SEPT/26, "Expected Minimum Semester Payment (60%)"), applied to the term's full tuition charge only; `reference_validity_days` default 120, editable). **Student** (student_no unique, name). **Charge** (student, term, type, amount, due).
 - **IntakeLog** (append-only backlog): one row for every inbound item as it arrives — each declaration submission and each statement line, including rejected, malformed and duplicate ones — with timestamp, actor/source, raw payload and outcome. Nothing is ever deleted or edited; this is what lets staff go back over every detail.
 - **PayerAccess** (user, student, status requested/approved/revoked, approved_by). Payers see nothing about a student without an approved link; entering an admission number reveals nothing.
 - **EvidenceSource** (name, channel, receiving_account, active). **ImportBatch** (source, file_sha256 unique per source, period_from/to, status, uploaded_by). **PaymentEvidence** (batch, source, provider_ref, amount, currency, paid_at, raw_line, line_no) — `UNIQUE(source, provider_ref)`.
@@ -48,7 +48,7 @@ Payer (declare, view linked students), Accountant (import, propose matches, reso
 Accountant creates a Term, then charge templates (tuition/exam/trip); one action generates a charge per student from a CSV. Old-term arrears stay separate charges.
 
 After choosing a student, the payer picks from a dropdown computed from posted allocations only:
-- **Registration deposit** — shown only while posted tuition payments < threshold% × full tuition. Suggested amount = threshold amount − posted paid. Applies to the tuition charge; the 40% is of the full fee, not of other charges.
+- **Registration deposit** — shown only while posted tuition payments < threshold% × full tuition. Suggested amount = threshold amount − posted paid. Applies to the tuition charge; the 60% is of the full fee, not of other charges.
 - **Clear fees** — always shown while tuition has a balance; suggested amount = full outstanding tuition balance.
 - **Each other open charge** (trip, exam, older-term arrears) with its own outstanding amount.
 The suggested amount is editable (installments are allowed); `purpose` is stored on the declaration. A payment that exceeds the charge's balance still goes to the overpayment exception queue.

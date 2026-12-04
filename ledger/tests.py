@@ -68,12 +68,12 @@ class Balances(Base):
 
     def test_registration_option_only_until_threshold(self):
         opts = {o.purpose: o for o in s.payment_options(self.stu, self.term)}
-        self.assertEqual(opts["registration_deposit"].suggested, 40000)
+        self.assertEqual(opts["registration_deposit"].suggested, 60000)  # 60% of 100,000
         self.assertEqual(opts["clear_fees"].suggested, 100000)
-        self.post()
+        self.post(amount=60000)
         opts = {o.purpose: o for o in s.payment_options(self.stu, self.term)}
         self.assertNotIn("registration_deposit", opts)
-        self.assertEqual(opts["clear_fees"].suggested, 60000)
+        self.assertEqual(opts["clear_fees"].suggested, 40000)
 
     def test_trip_does_not_touch_tuition(self):
         self.post("TRIP000001", 3000, charge=self.trip, purpose="charge")
@@ -205,14 +205,14 @@ class RoleAccess(Base):
 class Standing(Base):
     def test_registration_and_exam_card_follow_posted_credit_only(self):
         self.assertFalse(s.registration_status(self.stu, self.term)["ok"])
-        self.declare("QJK4ABC123", 40000)  # declared only: no effect
+        self.declare("QJK4ABC123", 60000)  # declared only: no effect
         self.assertFalse(s.registration_status(self.stu, self.term)["ok"])
-        d = self.declare("QJK4ABC124", 40000)
-        s.import_statement(self.acc, self.src, "a.csv", self.csv(("QJK4ABC124", 40000)))
+        d = self.declare("QJK4ABC124", 60000)
+        s.import_statement(self.acc, self.src, "a.csv", self.csv(("QJK4ABC124", 60000)))
         s.propose_matches(self.acc)
         s.approve_match(self.chk, d.verifiedmatch)
-        self.assertTrue(s.registration_status(self.stu, self.term)["ok"])  # 40% of 100,000
-        self.assertEqual(s.exam_card_status(self.stu, self.term)["arrears"], 60000)  # current-term trip is not an exam-card gate
+        self.assertTrue(s.registration_status(self.stu, self.term)["ok"])  # 60% of 100,000
+        self.assertEqual(s.exam_card_status(self.stu, self.term)["arrears"], 40000)  # current-term trip is not an exam-card gate
 
     def test_accounts_page_one_row_per_student_and_detail_page(self):
         self.client.force_login(self.acc)

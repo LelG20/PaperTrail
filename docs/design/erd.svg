@@ -153,7 +153,7 @@
 <text text-anchor="start" x="200" y="-855.4" font-family="DejaVu Sans" font-size="9.50" fill="#2f5bff">UQ</text>
 <text text-anchor="start" x="45" y="-839.4" font-family="DejaVu Sans" font-size="9.50">start, end</text>
 <text text-anchor="start" x="200" y="-839.4" font-family="DejaVu Sans" font-size="9.50"> </text>
-<text text-anchor="start" x="45" y="-823.4" font-family="DejaVu Sans" font-size="9.50">registration_threshold_pct (40)</text>
+<text text-anchor="start" x="45" y="-823.4" font-family="DejaVu Sans" font-size="9.50">registration_threshold_pct (60)</text>
 <text text-anchor="start" x="200" y="-823.4" font-family="DejaVu Sans" font-size="9.50"> </text>
 <text text-anchor="start" x="45" y="-807.4" font-family="DejaVu Sans" font-size="9.50">reference_validity_days (120)</text>
 <text text-anchor="start" x="200" y="-807.4" font-family="DejaVu Sans" font-size="9.50"> </text>

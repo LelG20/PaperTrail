@@ -82,10 +82,10 @@ def seed():
         s.approve_match(chk, d.verifiedmatch)
 
     # Two parents, two payments, one child (and instalments), then a spread of states.
-    post(baba, "Amani", 48000, purpose="registration_deposit")
+    post(baba, "Amani", 48000)
     post(mama, "Amani", 36000)
-    post(mama, "Zuri", 48000, purpose="registration_deposit")
-    post(fund, "Mercy", 48000, "bank", "registration_deposit")
+    post(mama, "Zuri", 72000, purpose="registration_deposit")
+    post(fund, "Mercy", 48000, "bank")
     post(njeri, "Imani", 60000, "bank")
     post(mwangi, "Jabari", 120000, "bank")
     post(mwangi, "Kevin", 120000)
