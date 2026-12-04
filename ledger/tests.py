@@ -107,8 +107,14 @@ class Declarations(Base):
 
     def test_expired_reference_rejected(self):
         old = (date.today() - timedelta(days=121)).isoformat()
-        with self.assertRaises(s.Refused):
+        with self.assertRaisesMessage(s.Refused, "expired"):
             s.declare(self.payer, self.stu, self.tuition, "charge", "mpesa", "QWERTY1234", 5, f"PT-T1-S1-{old}")
+
+    def test_valid_reference_accepted_and_garbage_refused(self):
+        fresh = (date.today() - timedelta(days=119)).isoformat()
+        s.declare(self.payer, self.stu, self.tuition, "charge", "mpesa", "QWERTY1235", 5, f"PT-T1-S1-{fresh}")
+        with self.assertRaisesMessage(s.Refused, "Unrecognised"):
+            s.declare(self.payer, self.stu, self.tuition, "charge", "mpesa", "QWERTY1236", 5, "PT-T1-S1-nonsense")
 
 
 class Imports(Base):
@@ -169,6 +175,16 @@ class Matching(Base):
         s.import_statement(self.acc, self.src, "a.csv", self.csv(("NOBODY0001", 500)))
         s.propose_matches(self.acc)
         self.assertTrue(ExceptionCase.objects.filter(kind="unclaimed_evidence").exists())
+
+    def test_statement_before_declaration_matches_and_closes_unclaimed_case(self):
+        s.import_statement(self.acc, self.src, "a.csv", self.csv(("EARLY00001", 40000)))
+        s.propose_matches(self.acc)
+        self.declare("EARLY00001", 40000)
+        self.assertEqual(s.propose_matches(self.acc), 1)
+        case = ExceptionCase.objects.get(kind="unclaimed_evidence")
+        self.assertEqual(case.status, "resolved")
+        self.assertIn("claimed by declaration", case.resolution)
+        self.assertEqual(s.charge_paid(self.tuition), 0)  # still needs a checker
 
     def test_overpayment_goes_to_exception(self):
         self.declare("OVER000001", 5000, charge=self.trip, purpose="charge")

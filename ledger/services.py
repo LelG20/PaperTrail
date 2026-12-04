@@ -117,7 +117,7 @@ def declare(user, student, charge, purpose, channel, provider_ref, amount, refer
     if reference:
         term = charge.term
         try:
-            issued = date.fromisoformat(reference.rsplit("-", 1)[-1])
+            issued = date.fromisoformat(reference.strip()[-10:])  # reference ends with its ISO issue date
         except ValueError:
             reject("Unrecognised PaperTrail reference.")
         if date.today() > issued + timedelta(days=term.reference_validity_days):
@@ -219,6 +219,9 @@ def propose_matches(user):
         d.status, ev.state = PaymentDeclaration.MATCHED, PaymentEvidence.CLAIMED
         d.save(); ev.save()
         audit(user, "propose_match", f"declaration:{d.pk}", new=f"{d.provider_ref} · KES {d.amount:,}")
+        # Evidence that arrived before its declaration was flagged unclaimed; that case is now settled.
+        ExceptionCase.objects.filter(kind=ExceptionCase.UNCLAIMED, evidence=ev, status="open").update(
+            status="resolved", resolution=f"claimed by declaration {d.pk} (matched automatically)")
         proposed += 1
     for ev in PaymentEvidence.objects.filter(state=PaymentEvidence.IMPORTED):
         if not PaymentDeclaration.objects.filter(channel=ev.source.channel, provider_ref=ev.provider_ref).exists():
