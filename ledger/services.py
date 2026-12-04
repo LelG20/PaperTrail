@@ -61,9 +61,9 @@ def registration_status(student, term):
 
 
 def exam_card_status(student, term):
-    """Exam-card gate. ASSUMPTION pending Finance: current tuition plus every earlier-term charge must be cleared."""
-    arrears = sum(charge_balance(c) for c in student.charges.all()
-                  if c.term_id != term.pk or c.kind == Charge.TUITION)
+    """Exam-card gate. AIU Head of Finance notice to all students, 2 Dec 2026: "If you have any fees
+    outstanding, you will not be allowed to sit your exams." So every charge, any term, must be cleared."""
+    arrears = sum(charge_balance(c) for c in student.charges.all())
     return {"ok": arrears == 0, "arrears": arrears}
 
 

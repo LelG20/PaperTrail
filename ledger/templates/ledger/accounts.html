@@ -4,7 +4,7 @@
 <div class="grid g4">
  <div class="card kpi"><div class="l">Students</div><div class="v num">{{ summary.n }}</div><div class="f">{{ term.name }}</div></div>
  <div class="card kpi"><div class="l">Eligible to register</div><div class="v num">{{ summary.reg }}<small>/ {{ summary.n }}</small></div><div class="f">posted ≥ {{ term.registration_threshold_pct }}% of full tuition</div></div>
- <div class="card kpi"><div class="l">Exam card cleared</div><div class="v num">{{ summary.card }}<small>/ {{ summary.n }}</small></div><div class="f">no arrears, tuition paid</div></div>
+ <div class="card kpi"><div class="l">Exam card cleared</div><div class="v num">{{ summary.card }}<small>/ {{ summary.n }}</small></div><div class="f">no fees outstanding</div></div>
  <div class="card kpi"><div class="l">Outstanding</div><div class="v num"><small>KES</small>{{ summary.owed|intcomma }}</div><div class="f">posted payments only</div></div>
 </div>
 <div class="card" style="margin-top:18px">
@@ -25,7 +25,7 @@
    <td class="mu">{% if r.pending_n %}KES {{ r.pending|intcomma }} <small>({{ r.pending_n }})</small>{% else %}-{% endif %}</td>
   </tr>{% endfor %}
   </tbody></table></div>
- <p class="mu" style="font-size:12.5px;margin:12px 0 0">Registration minimum of {{ term.registration_threshold_pct }}% of semester fees follows the AIU fee proforma invoice; the exam-card rule is an assumption pending Finance confirmation. Pending amounts are claims, not credit.</p>
+ <p class="mu" style="font-size:12.5px;margin:12px 0 0">Registration minimum of {{ term.registration_threshold_pct }}% of semester fees follows the AIU fee proforma invoice; the exam card requires no fees outstanding, per the Head of Finance notice of 2 December 2026. Pending amounts are claims, not credit.</p>
 </div>
 <script>
 (function(){

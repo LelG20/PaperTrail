@@ -11,9 +11,9 @@
  <div class="card"><div class="ch"><h2>Standing for {{ term.name }}</h2></div>
   <div class="steps">
    <div class="stp"><i>{% if sm.reg.ok %}✓{% else %}!{% endif %}</i><span><b>Unit registration: {% if sm.reg.ok %}eligible{% elif sm.reg.applicable %}not yet eligible{% else %}no tuition charged{% endif %}</b><small>Needs {{ sm.threshold }}% of full tuition posted (KES {{ sm.reg.need|intcomma }}).{% if sm.reg.short %} Short by KES {{ sm.reg.short|intcomma }}.{% endif %}</small></span></div>
-   <div class="stp"><i>{% if sm.card.ok %}✓{% else %}!{% endif %}</i><span><b>Exam card: {% if sm.card.ok %}cleared{% else %}blocked{% endif %}</b><small>Current tuition and earlier-term charges must be fully paid.{% if sm.card.arrears %} Owes KES {{ sm.card.arrears|intcomma }}.{% endif %}</small></span></div>
+   <div class="stp"><i>{% if sm.card.ok %}✓{% else %}!{% endif %}</i><span><b>Exam card: {% if sm.card.ok %}cleared{% else %}blocked{% endif %}</b><small>Every fee must be fully paid (Head of Finance notice, 2 Dec 2026).{% if sm.card.arrears %} Owes KES {{ sm.card.arrears|intcomma }}.{% endif %}</small></span></div>
   </div>
-  <p class="mu" style="font-size:12px;margin:10px 0 0">Both rules are assumptions pending Finance confirmation.</p>
+  <p class="mu" style="font-size:12px;margin:10px 0 0">Sources: AIU fee proforma invoice (S1/SEPT/26); Head of Finance notice to all students, 2 December 2026.</p>
  </div>
  <div class="card"><div class="ch"><h2>Linked payers</h2></div>
   {% for a in payers %}<div class="it" style="padding:6px 0"><b>{{ a.user.first_name }}</b> <span class="mu">@{{ a.user.username }}</span></div>{% empty %}<div class="empty">No approved payers.</div>{% endfor %}

@@ -15,7 +15,7 @@ statement matches it and a second person approves. Nothing is overwritten; corre
    The accountant has no Approve button: *Needs a checker*.
 4. **Checker (Otieno) → Reconciliation → Approve & post.** Credit now exists. (The proposer can never approve their own match.)
 5. **Student accounts.** One row per student. Use the charge dropdown on Amani to switch between Tuition, Trip and the old exam arrears.
-   Point at the registration chip (needs 60% of semester fees posted, per the AIU fee proforma) and the exam-card chip (all arrears cleared).
+   Point at the registration chip (needs 60% of semester fees posted, per the AIU fee proforma) and the exam-card chip (no fees outstanding at all).
 6. **Click Amani.** *Pending* shows claims not yet credited; *Posted* shows credited payments; both show who paid.
 
 ## Part 2. Anomalies (Jared's cases), in order
@@ -56,7 +56,7 @@ Close by opening the **Audit log** and **Source log**: every step above is there
 - No provisional posting: declared and candidate amounts never reduce a balance.
 - Exact match on channel, reference and amount; anything else is a human decision.
 - Reversal is a new row, never an edit. Rows are never deleted; the database refuses updates to ledger rows.
-- The 60% registration minimum comes from AIU's own fee proforma invoice (S1/SEPT/26); the exam-card rule is an **assumption pending Finance**.
+- The 60% registration minimum comes from AIU's own fee proforma invoice (S1/SEPT/26); the exam-card rule (no fees outstanding) comes from the Head of Finance's notice to all students on 2 December 2026.
 
 ## Known limits (say them first)
 
@@ -69,3 +69,4 @@ Close by opening the **Audit log** and **Source log**: every step above is there
 - 2026-12-03: first version. Student page split into Pending and Posted with checker Reverse; Review queue can resolve cases
   (use evidence amount, or close with a note).
 - 2026-12-05: registration minimum changed from 40% to 60% to match the AIU fee proforma invoice.
+- 2026-12-05: exam card now requires every fee cleared, matching the Head of Finance notice of 2 December 2026.

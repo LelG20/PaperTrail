@@ -212,7 +212,7 @@ class Standing(Base):
         s.propose_matches(self.acc)
         s.approve_match(self.chk, d.verifiedmatch)
         self.assertTrue(s.registration_status(self.stu, self.term)["ok"])  # 60% of 100,000
-        self.assertEqual(s.exam_card_status(self.stu, self.term)["arrears"], 40000)  # current-term trip is not an exam-card gate
+        self.assertEqual(s.exam_card_status(self.stu, self.term)["arrears"], 43000)  # any outstanding fee blocks: 40,000 tuition + 3,000 trip
 
     def test_accounts_page_one_row_per_student_and_detail_page(self):
         self.client.force_login(self.acc)
