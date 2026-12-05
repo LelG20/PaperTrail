@@ -22,7 +22,7 @@ class Term(models.Model):
     name = models.CharField(max_length=60, unique=True)
     start = models.DateField()
     end = models.DateField()
-    # AIU fee proforma (S1/SEPT/26): "Expected Minimum Semester Payment (60%)" of full semester fees.
+    # AIU fee proforma invoices set a 60% minimum of semester fees before unit registration.
     registration_threshold_pct = models.PositiveSmallIntegerField(default=60)
     reference_validity_days = models.PositiveSmallIntegerField(default=120)
 
