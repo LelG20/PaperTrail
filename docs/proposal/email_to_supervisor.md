@@ -32,7 +32,7 @@ I owe you an apology first. I read your letter late and did not send anything fo
 
 I also want to be open about one thing. I used an AI assistant (Claude, by Anthropic) to write most of the code, tests, diagrams and draft text, under my direction. This is disclosed in Section 3.9.1 of the proposal. I have run and checked everything submitted, and I am preparing to explain the matching, posting, reversal and database-constraint logic in detail at the defence.
 
-Next, before 11 December, I plan to bind payment references to stored records, add the payer-linking workflow, move to PostgreSQL with production security settings, and prepare the manual-versus-PaperTrail comparison.
+Next, by Monday, 7 December, I plan to bind payment references to stored records, add the payer-linking workflow, move to PostgreSQL with production security settings, and prepare the manual-versus-PaperTrail comparison.
 
 I would be grateful for any feedback. I would also welcome a short meeting, if convenient, to walk you through the demo.
 
